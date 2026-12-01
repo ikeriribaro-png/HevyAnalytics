@@ -108,9 +108,43 @@ body {
 
 .theme-toggle:hover { background-color: var(--hevy-hover); }
 .theme-toggle:focus-visible { outline: 2px solid var(--hevy-accent); outline-offset: 2px; }
-#toast[hidden] { display: none; }
 .radar-previous-swatch { background-color: var(--hevy-chart-previous); }
 .category-badge { color: var(--category-ink); }
+
+#toast {
+  --toast-margin: clamp(0.75rem, 3vw, 1.5rem);
+  --toast-left: max(var(--toast-margin), env(safe-area-inset-left, 0px));
+  --toast-right: max(var(--toast-margin), env(safe-area-inset-right, 0px));
+  position: fixed;
+  left: var(--toast-left);
+  bottom: max(var(--toast-margin), env(safe-area-inset-bottom, 0px));
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  max-width: min(28rem, calc(100vw - var(--toast-left) - var(--toast-right)));
+  padding: 0.75rem;
+  border: 1px solid #047857;
+  border-radius: 0.75rem;
+  background-color: #022c22;
+  color: #a7f3d0;
+  font-size: 0.75rem;
+  line-height: 1.4;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  pointer-events: none;
+}
+
+@media (min-width: 640px) {
+  #toast { left: auto; right: var(--toast-right); }
+}
+
+#toast[hidden] { display: none; }
+#toast > i { flex: none; font-size: 1rem; }
+#toast > span { min-width: 0; overflow-wrap: anywhere; }
+#toast[data-kind="error"] { background-color: #450a0a; color: #fecaca; border-color: #b91c1c; }
+[data-theme="light"] #toast { background-color: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+[data-theme="light"] #toast[data-kind="error"] { background-color: #fff1f2; color: #9f1239; border-color: #fecdd3; }
 
 /* Set Type Badges */
 .badge-normal {
@@ -181,6 +215,4 @@ body {
 [data-theme="light"] :is(.text-amber-400, .text-yellow-400, .badge-warmup, .badge-pr) { color: #92400e; }
 [data-theme="light"] :is(.text-purple-300, .text-purple-400, .text-violet-400, .text-indigo-400, .badge-drop) { color: #6d28d9; }
 [data-theme="light"] :is(.text-rose-300, .text-rose-400, .text-red-400, .badge-failure) { color: #be123c; }
-[data-theme="light"] .bg-red-950\/90 { background-color: #fff1f2; color: #9f1239; }
-[data-theme="light"] .bg-emerald-950\/90 { background-color: #ecfdf5; color: #065f46; }
 [data-theme="light"] .category-badge { color: color-mix(in srgb, var(--category-accent) 50%, #172033); }

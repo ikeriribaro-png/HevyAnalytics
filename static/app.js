@@ -365,13 +365,9 @@ let toastTimeout;
 function showToast(message, isError = false) {
   const toast = document.getElementById('toast');
   clearTimeout(toastTimeout);
-  toast.className = `pointer-events-none fixed bottom-6 right-6 z-50 max-w-md p-3 rounded-xl shadow-2xl border flex items-center gap-2 text-xs ${
-    isError 
-      ? 'bg-red-950/90 border-red-500/50 text-red-200'
-      : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200'
-  }`;
+  toast.dataset.kind = isError ? 'error' : 'success';
   const icon = document.createElement('i');
-  icon.className = `fa-solid ${isError ? 'fa-circle-exclamation text-red-400' : 'fa-circle-check text-emerald-400'} text-lg`;
+  icon.className = `fa-solid ${isError ? 'fa-circle-exclamation' : 'fa-circle-check'}`;
   icon.setAttribute('aria-hidden', 'true');
   const text = document.createElement('span');
   text.textContent = message;

@@ -106,7 +106,7 @@ for (const [script, data] of [['app.js', client], ['static/app.js', server]]) {
 }
 
 for (const script of ['app.js', 'static/app.js']) {
-  const toast = { hidden: true, children: [] };
+  const toast = { hidden: true, children: [], dataset: {} };
   toast.replaceChildren = (...children) => { toast.children = children; };
   const timers = new Map();
   let nextTimer = 0;
@@ -124,6 +124,7 @@ for (const script of ['app.js', 'static/app.js']) {
   });
   vm.runInContext("showToast('CSV importado')", context);
   assert.equal(toast.hidden, false);
+  assert.equal(toast.dataset.kind, 'success');
   assert.equal(timers.get(1).duration, 2000);
   timers.get(1).callback();
   assert.equal(toast.hidden, true);
@@ -133,6 +134,7 @@ for (const script of ['app.js', 'static/app.js']) {
   assert.equal(timers.has(2), false);
   assert.equal(timers.get(3).duration, 2800);
   assert.equal(toast.hidden, false);
+  assert.equal(toast.dataset.kind, 'error');
   assert.equal(toast.children[1].textContent, '<b>Error</b>');
   timers.get(3).callback();
   assert.equal(toast.hidden, true);
