@@ -518,28 +518,40 @@ function setFilterDirectly(type, value) {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
+const PRESET_MONTHS = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 };
+
+function offsetCalendarDays(day, offset) {
+  const date = new Date(day);
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
+function offsetCalendarMonths(day, offset) {
+  const date = new Date(day);
+  const dayOfMonth = date.getUTCDate();
+  date.setUTCMonth(date.getUTCMonth() + offset, 1);
+
+  const lastDay = new Date(date);
+  lastDay.setUTCMonth(lastDay.getUTCMonth() + 1, 0);
+  date.setUTCDate(Math.min(dayOfMonth, lastDay.getUTCDate()));
+  return date.toISOString().slice(0, 10);
+}
+
 function applyPresetRange(preset) {
   if (!allSessions.length) return;
-  const maxDt = new Date(allSessions[allSessions.length - 1].date_day);
-  let startDt = new Date(maxDt);
+  const endDay = allSessions[allSessions.length - 1].date_day;
+  let startDay = endDay;
 
   if (preset === '1w') {
-    startDt.setDate(startDt.getDate() - 6);
-  } else if (preset === '1m') {
-    startDt.setMonth(startDt.getMonth() - 1);
-  } else if (preset === '3m') {
-    startDt.setMonth(startDt.getMonth() - 3);
-  } else if (preset === '6m') {
-    startDt.setMonth(startDt.getMonth() - 6);
-  } else if (preset === '1y') {
-    startDt.setFullYear(startDt.getFullYear() - 1);
+    startDay = offsetCalendarDays(endDay, -6);
+  } else if (Object.hasOwn(PRESET_MONTHS, preset)) {
+    startDay = offsetCalendarMonths(endDay, -PRESET_MONTHS[preset]);
   } else if (preset === 'all') {
-    startDt = new Date(allSessions[0].date_day);
+    startDay = allSessions[0].date_day;
   }
 
-  const format = (d) => d.toISOString().split('T')[0];
-  document.getElementById('dateStart').value = format(startDt);
-  document.getElementById('dateEnd').value = format(maxDt);
+  document.getElementById('dateStart').value = startDay;
+  document.getElementById('dateEnd').value = endDay;
 
   document.querySelectorAll('.range-preset').forEach(b => {
     if (b.dataset.range === preset) {
@@ -557,15 +569,8 @@ function stepWeek(direction) {
   const endEl = document.getElementById('dateEnd');
   if (!startEl.value || !endEl.value) return;
 
-  const startDt = new Date(startEl.value);
-  const endDt = new Date(endEl.value);
-
-  startDt.setDate(startDt.getDate() + (direction * 7));
-  endDt.setDate(endDt.getDate() + (direction * 7));
-
-  const format = (d) => d.toISOString().split('T')[0];
-  startEl.value = format(startDt);
-  endEl.value = format(endDt);
+  startEl.value = offsetCalendarDays(startEl.value, direction * 7);
+  endEl.value = offsetCalendarDays(endEl.value, direction * 7);
 
   clearPresetSelection();
   updateUI();
@@ -602,18 +607,10 @@ function filterSessions() {
   });
 
   // Calculate previous period sessions of the exact same duration for comparison
-  if (startStr && endStr) {
-    const sDt = new Date(startStr);
-    const eDt = new Date(endStr);
-    const diffDays = Math.max(1, Math.round((eDt - sDt) / (1000 * 60 * 60 * 24)) + 1);
-
-    const prevEndDt = new Date(sDt);
-    prevEndDt.setDate(prevEndDt.getDate() - 1);
-    const prevStartDt = new Date(prevEndDt);
-    prevStartDt.setDate(prevStartDt.getDate() - (diffDays - 1));
-
-    const prevStartStr = prevStartDt.toISOString().split('T')[0];
-    const prevEndStr = prevEndDt.toISOString().split('T')[0];
+  if (startStr && endStr && startStr <= endStr) {
+    const dayCount = (Date.parse(endStr) - Date.parse(startStr)) / 86_400_000 + 1;
+    const prevStartStr = offsetCalendarDays(startStr, -dayCount);
+    const prevEndStr = offsetCalendarDays(startStr, -1);
 
     previousPeriodSessions = allSessions.filter(s => {
       if (s.date_day < prevStartStr || s.date_day > prevEndStr) return false;
@@ -1912,14 +1909,8 @@ function renderActivityCalendar() {
   let rangeEndDt = new Date(maxDt);
   let rangeStartDt = new Date(maxDt);
 
-  if (rangeMode === '1m') {
-    rangeStartDt.setMonth(rangeStartDt.getMonth() - 1);
-    if (rangeStartDt < minDt) rangeStartDt = new Date(minDt);
-  } else if (rangeMode === '3m') {
-    rangeStartDt.setMonth(rangeStartDt.getMonth() - 3);
-    if (rangeStartDt < minDt) rangeStartDt = new Date(minDt);
-  } else if (rangeMode === '6m') {
-    rangeStartDt.setMonth(rangeStartDt.getMonth() - 6);
+  if (rangeMode === '1m' || rangeMode === '3m' || rangeMode === '6m') {
+    rangeStartDt = parseLocalDay(offsetCalendarMonths(maxDayStr, -PRESET_MONTHS[rangeMode]));
     if (rangeStartDt < minDt) rangeStartDt = new Date(minDt);
   } else if (rangeMode === '1y') {
     rangeStartDt.setDate(rangeStartDt.getDate() - 364);
@@ -1947,7 +1938,6 @@ function renderActivityCalendar() {
     rangeEndDt = tmp;
   }
 
-  const strictStartClamp = (rangeMode === 'filter' || rangeMode === 'custom');
   const startDt = new Date(rangeStartDt);
   // Align startDt to Monday
   const startDow = (startDt.getDay() + 6) % 7; // 0=Mon..6=Sun
@@ -1956,14 +1946,12 @@ function renderActivityCalendar() {
   const fmtShort = (d) => `${d.getDate()} ${SPANISH_MONTH_NAMES[d.getMonth()].toUpperCase()} '${String(d.getFullYear()).slice(2)}`;
   const rangeStartStr = fmtLocalDay(rangeStartDt);
   const rangeEndStr = fmtLocalDay(rangeEndDt);
-  const alignedStartStr = fmtLocalDay(startDt);
 
   // Count visible sessions & compute max volume for intensity scaling
   let visibleSessionCount = 0;
   const visibleVolumes = [];
   Object.entries(dayMap).forEach(([ds, info]) => {
-    const minVisible = strictStartClamp ? rangeStartStr : alignedStartStr;
-    if (ds >= minVisible && ds <= rangeEndStr) {
+    if (ds >= rangeStartStr && ds <= rangeEndStr) {
       visibleSessionCount += info.sessions.length;
       if (info.totalVol > 0) visibleVolumes.push(info.totalVol);
     }
@@ -2025,7 +2013,7 @@ function renderActivityCalendar() {
     gridHtml += '<div class="flex flex-col gap-1.5 shrink-0">';
     week.forEach(d => {
       const ds = fmtLocalDay(d);
-      const isOutOfRange = (d > rangeEndDt) || (strictStartClamp && d < rangeStartDt);
+      const isOutOfRange = d < rangeStartDt || d > rangeEndDt;
       const info = dayMap[ds];
       let bg = INTENSITY_COLORS[0];
       let title = `${ds}: Sin entrenamiento`;

@@ -6,6 +6,8 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
+process.env.TZ ||= 'Europe/Madrid';
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const csv = [
   'title,start_time,exercise_title,set_index,weight_kg,reps',
@@ -106,6 +108,53 @@ for (const [script, data] of [['app.js', client], ['static/app.js', server]]) {
 }
 
 for (const script of ['app.js', 'static/app.js']) {
+  const dateStart = { value: '' };
+  const dateEnd = { value: '' };
+  const calendar = {
+    activityCalendarGrid: { querySelectorAll: () => [] },
+    calendarLegend: {},
+    calendarRangeLabel: {},
+    calendarRangeSelect: { value: '1m' },
+  };
+  const sessions = ['2026-10-20', '2026-10-21', '2026-10-27', '2026-10-28', '2026-11-03', '2026-11-04']
+    .map(date_day => ({ date_day }));
+  const context = dashboardContext(script, sessions, {
+    document: {
+      addEventListener() {},
+      getElementById: id => ({ dateStart, dateEnd, ...calendar })[id],
+      querySelectorAll: () => [],
+    },
+  });
+  const execute = source => vm.runInContext(source, context);
+  execute("updateUI = () => {}; allSessions = [{ date_day: '2024-03-31' }]; applyPresetRange('1m');");
+  assert.deepEqual([dateStart.value, dateEnd.value], ['2024-02-29', '2024-03-31']);
+  execute("allSessions = [{ date_day: '2024-02-29' }]; applyPresetRange('1y');");
+  assert.deepEqual([dateStart.value, dateEnd.value], ['2023-02-28', '2024-02-29']);
+
+  dateStart.value = '2026-10-28';
+  dateEnd.value = '2026-11-03';
+  execute('allSessions = sessions; filterSessions();');
+  assert.equal(execute("filteredSessions.map(s => s.date_day).join(',')"), '2026-10-28,2026-11-03');
+  assert.equal(execute("previousPeriodSessions.map(s => s.date_day).join(',')"), '2026-10-21,2026-10-27');
+  execute('stepWeek(-1);');
+  assert.deepEqual([dateStart.value, dateEnd.value], ['2026-10-21', '2026-10-27']);
+  execute('stepWeek(1);');
+  assert.deepEqual([dateStart.value, dateEnd.value], ['2026-10-28', '2026-11-03']);
+
+  dateEnd.value = '2026-10-20';
+  execute('filterSessions();');
+  assert.equal(execute('filteredSessions.length + previousPeriodSessions.length'), 0);
+
+  execute(`
+    allSessions = ['2024-02-28', '2024-02-29', '2024-03-31']
+      .map(date_day => ({ date_day, title: 'Prueba', total_volume: 10, total_sets: 1 }));
+    renderActivityCalendar();
+  `);
+  assert.match(calendar.calendarRangeLabel.textContent, /^29 FEB.*31 MAR.*2 ses/);
+  assert.doesNotMatch(calendar.activityCalendarGrid.innerHTML, /data-cal-date="2024-02-28"/);
+}
+
+for (const script of ['app.js', 'static/app.js']) {
   const toast = { hidden: true, children: [], dataset: {} };
   toast.replaceChildren = (...children) => { toast.children = children; };
   const timers = new Map();
@@ -141,4 +190,4 @@ for (const script of ['app.js', 'static/app.js']) {
   assert.equal(toast.children.length, 0);
 }
 
-console.log('CSV validation, per-session calculations, period averages, charts and notifications passed.');
+console.log('CSV validation, per-session calculations, period averages, date ranges, charts and notifications passed.');
