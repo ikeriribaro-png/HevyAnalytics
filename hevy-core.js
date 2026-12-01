@@ -810,6 +810,7 @@
         row = [];
       } else field += c;
     }
+    if (inQuotes) throw new Error('El CSV tiene un campo entre comillas sin cerrar. Vuelve a exportarlo desde Hevy.');
     if (field !== '' || row.length) { row.push(field); rows.push(row); }
     return rows;
   }
@@ -820,9 +821,12 @@
     if (!m) return null;
     const [, day, mon, year, hr, mn] = m;
     const key = MONTHS[mon.slice(0, 4)] ? mon.slice(0, 4) : mon.slice(0, 3);
-    const month = MONTHS[key] || 1;
+    const month = MONTHS[key];
+    if (!month) return null;
     const d = new Date(+year, month - 1, +day, hr ? +hr : 0, mn ? +mn : 0);
-    return isNaN(d) ? null : d;
+    if (d.getFullYear() !== +year || d.getMonth() !== month - 1 || d.getDate() !== +day
+      || (hr && d.getHours() !== +hr) || (mn && d.getMinutes() !== +mn)) return null;
+    return d;
   }
 
   function calc1rm(weight, reps) {
@@ -934,20 +938,21 @@
 
     const workouts = new Map();
     let totalRows = 0;
+    let skippedRows = 0;
 
     for (let r = 1; r < table.length; r++) {
       const row = table[r];
       totalRows++;
       const startStr = get(row, 'start_time');
       const title = get(row, 'title') || 'Entrenamiento';
-      if (!startStr) continue;
-      const dtTest = parseHevyDate(startStr);
-      if (!dtTest) continue;
+      const dt = parseHevyDate(startStr);
+      if (!dt) {
+        skippedRows++;
+        continue;
+      }
 
       const key = startStr + '\u0000' + title;
       if (!workouts.has(key)) {
-        const dt = parseHevyDate(startStr);
-        if (!dt) continue; // Descarta las sesiones cuya fecha no pase parseHevyDate
         const endStr = get(row, 'end_time');
         const endDt = parseHevyDate(endStr);
         let duration = 0;
@@ -1115,6 +1120,7 @@
       min_date: sessions.length ? sessions[0].date_day : '',
       max_date: sessions.length ? sessions[sessions.length - 1].date_day : '',
       total_rows: totalRows,
+      skipped_rows: skippedRows,
     };
   }
 

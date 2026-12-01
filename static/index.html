@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HEVY Analytics</title>
+  <script src="/theme.js"></script>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -91,6 +92,10 @@
 
     <!-- Sidebar Footer: Actions & Source Status -->
     <div class="flex flex-col gap-2.5 pt-4 border-t border-[#26262c]">
+      <button type="button" class="theme-toggle w-full" data-theme-toggle aria-pressed="false" aria-label="Modo claro">
+        <i class="fa-solid fa-sun" aria-hidden="true"></i>
+        <span>Modo claro</span>
+      </button>
 
       <label class="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-[#1d4ed8] text-white transition-colors cursor-pointer">
         <i class="fa-solid fa-arrow-up-from-bracket text-[11px]"></i>
@@ -111,6 +116,9 @@
       <i class="fa-solid fa-chart-simple text-brand-400 text-sm"></i><span class="text-sm font-semibold">Hevy Analytics</span>
     </div>
     <div class="flex items-center gap-2">
+      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Modo claro">
+        <i class="fa-solid fa-sun" aria-hidden="true"></i>
+      </button>
       <button type="button" onclick="document.getElementById('btnSyncDrive')?.click()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[#1a1a1f] text-zinc-200 border border-[#32323a]">
         <i class="fa-solid fa-arrows-rotate text-[#2563eb]"></i>
       </button>
@@ -158,7 +166,8 @@
         </div>
         <div>
           <div id="kpiVolume" class="text-2xl font-bold text-white tabular-nums">0 kg</div>
-          <div id="kpiVolumeSub" class="text-xs text-[#a1a1aa] mt-0.5 tabular-nums">Promedio: 0 kg / sesión</div>
+          <div id="kpiVolumeSub" class="text-xs text-[#a1a1aa] mt-0.5 tabular-nums">Promedio por sesión: —</div>
+          <p id="kpiAvgVolumePrevious" class="text-xs text-[#a1a1aa] mt-0.5 tabular-nums">Promedio anterior: —</p>
         </div>
         <div id="kpiVolumeDiff" class="mt-3 pt-2.5 border-t border-[#26262c] text-[11px] font-medium flex items-center gap-1.5 tabular-nums">
           <span class="text-[#a1a1aa]">Comparativa: -</span>
@@ -522,7 +531,7 @@
               <span id="radarLegendCurrent">Últimos 30 días</span>
             </span>
             <span class="flex items-center gap-1.5">
-              <span class="w-2.5 h-2.5 rounded-sm inline-block bg-[#1e3a5f]"></span>
+              <span class="w-2.5 h-2.5 rounded-sm inline-block radar-previous-swatch"></span>
               <span id="radarLegendPrev">30 días anteriores</span>
             </span>
           </div>

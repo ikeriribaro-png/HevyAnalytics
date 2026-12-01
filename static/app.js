@@ -67,6 +67,8 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function setupEventListeners() {
+  document.addEventListener('hevy-theme-change', updateUI);
+
   // Sidebar nav active state
   document.querySelectorAll('.hevy-nav-item[href]').forEach(link => {
     link.addEventListener('click', () => {
@@ -781,7 +783,8 @@ function computePeriodMetrics(sessions) {
     if (ormVal > max1RM) max1RM = ormVal;
   });
 
-  return { totalCount: sessions.length, totalVol, totalPRs, max1RM, kpiOrmMetric };
+  const avgVol = sessions.length ? totalVol / sessions.length : null;
+  return { totalCount: sessions.length, totalVol, avgVol, totalPRs, max1RM, kpiOrmMetric };
 }
 
 function updateKPIs() {
@@ -800,9 +803,14 @@ function updateKPIs() {
   else if (currentFilterType === 'exercise' && currentFilterValue !== 'ALL') subLabel = `sesiones con ${currentFilterValue}`;
   document.getElementById('kpiSessionsSub').textContent = subLabel;
 
-  const avgVol = curr.totalCount > 0 ? Math.round(curr.totalVol / curr.totalCount) : 0;
+  const formatVol = value => value === null ? '—' : `${value.toLocaleString('es-ES', { maximumFractionDigits: 1 })}${volUnit}`;
   document.getElementById('kpiVolume').textContent = `${Math.round(curr.totalVol).toLocaleString('es-ES')}${volUnit}`;
-  document.getElementById('kpiVolumeSub').textContent = `Promedio: ${avgVol.toLocaleString('es-ES')}${volUnit} / sesión`;
+  document.getElementById('kpiVolumeSub').textContent = `Promedio por sesión: ${formatVol(curr.avgVol)}`;
+  const avgChange = curr.avgVol !== null && prev.avgVol > 0
+    ? ` (${((curr.avgVol - prev.avgVol) / prev.avgVol).toLocaleString('es-ES', {
+      style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
+    })})` : '';
+  document.getElementById('kpiAvgVolumePrevious').textContent = `Promedio anterior: ${formatVol(prev.avgVol)}${avgChange}`;
 
   document.getElementById('kpiPRs').textContent = curr.totalPRs;
   document.getElementById('kpiPRsSub').textContent = 'Récords personales conseguidos';
@@ -936,6 +944,7 @@ function buildChartSeries() {
 }
 
 function renderChart() {
+  const palette = window.HevyTheme.chartColors();
   const ctx = document.getElementById('workoutChart').getContext('2d');
 
   if (chartInstance) {
@@ -980,8 +989,13 @@ function renderChart() {
     }
   }
 
+  if (palette.light) {
+    primaryBorder = primaryColor.replace(/[0-9a-f]{2}/gi, component =>
+      Math.round(parseInt(component, 16) * 0.72).toString(16).padStart(2, '0'));
+  }
+
   const pointColors = currentChartPoints.map(p => {
-    if (p.sessionIndices.includes(currentSessionIndex)) return '#ffffff';
+    if (p.sessionIndices.includes(currentSessionIndex)) return palette.foreground;
     if (p.prCount > 0) return '#f59e0b';
     return primaryColor;
   });
@@ -1034,11 +1048,11 @@ function renderChart() {
         fill: chartType === 'line',
         tension: 0.25,
         pointBackgroundColor: pointColors,
-        pointBorderColor: '#000000',
+        pointBorderColor: palette.canvas,
         pointBorderWidth: pointBorderWidth,
         pointRadius: pointRadius,
         pointHoverRadius: 9,
-        pointHoverBackgroundColor: '#ffffff',
+        pointHoverBackgroundColor: palette.foreground,
         pointHoverBorderColor: primaryColor,
         pointHoverBorderWidth: 3,
         borderRadius: chartType === 'bar' ? 4 : 0
@@ -1064,10 +1078,10 @@ function renderChart() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121215',
-          titleColor: '#ffffff',
-          bodyColor: '#cbd5e1',
-          borderColor: '#26262c',
+          backgroundColor: palette.surface,
+          titleColor: palette.foreground,
+          bodyColor: palette.foreground,
+          borderColor: palette.border,
           borderWidth: 1,
           padding: 12,
           boxPadding: 6,
@@ -1109,11 +1123,11 @@ function renderChart() {
       scales: {
         x: {
           grid: {
-            color: 'rgba(255, 255, 255, 0.06)',
+            color: palette.chartGrid,
             tickColor: 'transparent'
           },
           ticks: {
-            color: '#94a3b8',
+            color: palette.chartText,
             font: { size: 11 },
             maxRotation: 45,
             autoSkip: true,
@@ -1123,11 +1137,11 @@ function renderChart() {
         y: {
           beginAtZero: true,
           grid: {
-            color: 'rgba(255, 255, 255, 0.06)',
+            color: palette.chartGrid,
             tickColor: 'transparent'
           },
           ticks: {
-            color: '#94a3b8',
+            color: palette.chartText,
             font: { size: 11 },
             callback: (val) => activeMetric === 'pr_count' ? val : `${val.toLocaleString('es-ES')}${metricUnit}`
           }
@@ -1140,13 +1154,14 @@ function renderChart() {
 function highlightSelectedPoint() {
   if (!chartInstance) return;
   const ds = chartInstance.data.datasets[0];
+  const palette = window.HevyTheme.chartColors();
   ds.pointRadius = currentChartPoints.map(p => {
     if (p.sessionIndices.includes(currentSessionIndex)) return 9;
     if (p.prCount > 0) return 5;
     return currentChartPoints.length > 80 ? 3 : 4;
   });
   ds.pointBackgroundColor = currentChartPoints.map(p => {
-    if (p.sessionIndices.includes(currentSessionIndex)) return '#ffffff';
+    if (p.sessionIndices.includes(currentSessionIndex)) return palette.foreground;
     if (p.prCount > 0) return '#f59e0b';
     return ds._baseColor || '#3b82f6';
   });
@@ -1287,6 +1302,7 @@ function roundOneDecimal(num) {
 }
 
 function renderDonutChart(sortedStats, totalVol, colorMap, volUnit = 'kg') {
+  const palette = window.HevyTheme.chartColors();
   const ctx = document.getElementById('breakdownDonutChart').getContext('2d');
   if (donutChartInstance) donutChartInstance.destroy();
 
@@ -1301,7 +1317,7 @@ function renderDonutChart(sortedStats, totalVol, colorMap, volUnit = 'kg') {
       datasets: [{
         data: data,
         backgroundColor: bgColors,
-        borderColor: '#000000',
+        borderColor: palette.canvas,
         borderWidth: 2,
         hoverOffset: 8
       }]
@@ -1314,17 +1330,17 @@ function renderDonutChart(sortedStats, totalVol, colorMap, volUnit = 'kg') {
           display: true,
           position: 'bottom',
           labels: {
-            color: '#94a3b8',
+            color: palette.chartText,
             font: { size: 10 },
             boxWidth: 10,
             padding: 8
           }
         },
         tooltip: {
-          backgroundColor: '#121215',
-          titleColor: '#ffffff',
-          bodyColor: '#cbd5e1',
-          borderColor: '#26262c',
+          backgroundColor: palette.surface,
+          titleColor: palette.foreground,
+          bodyColor: palette.foreground,
+          borderColor: palette.border,
           borderWidth: 1,
           padding: 10,
           callbacks: {
@@ -1342,6 +1358,7 @@ function renderDonutChart(sortedStats, totalVol, colorMap, volUnit = 'kg') {
 }
 
 function renderBarChart(sortedStats, colorMap, volUnit = 'kg') {
+  const palette = window.HevyTheme.chartColors();
   const ctx = document.getElementById('breakdownBarChart').getContext('2d');
   if (barChartInstance) barChartInstance.destroy();
 
@@ -1366,10 +1383,10 @@ function renderBarChart(sortedStats, colorMap, volUnit = 'kg') {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121215',
-          titleColor: '#ffffff',
-          bodyColor: '#cbd5e1',
-          borderColor: '#26262c',
+          backgroundColor: palette.surface,
+          titleColor: palette.foreground,
+          bodyColor: palette.foreground,
+          borderColor: palette.border,
           borderWidth: 1,
           padding: 10,
           callbacks: {
@@ -1379,16 +1396,16 @@ function renderBarChart(sortedStats, colorMap, volUnit = 'kg') {
       },
       scales: {
         x: {
-          grid: { color: 'rgba(255, 255, 255, 0.06)', tickColor: 'transparent' },
+          grid: { color: palette.chartGrid, tickColor: 'transparent' },
           ticks: {
-            color: '#94a3b8',
+            color: palette.chartText,
             font: { size: 11 },
             callback: (v) => `${(v / 1000).toFixed(0)}k ${volUnit}`
           }
         },
         y: {
           grid: { display: false },
-          ticks: { color: '#ffffff', font: { size: 11, weight: 'bold' } }
+          ticks: { color: palette.foreground, font: { size: 11, weight: 'bold' } }
         }
       }
     }
@@ -1474,7 +1491,7 @@ function renderCardsGrid(sortedStats, totalVol, colorMap, isMuscle, volUnit = 'k
             <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${c.bg}"></span>
             ${st.name}
           </span>
-          <span class="text-xs font-bold px-2 py-0.5 rounded-full" style="background-color: ${c.light}; color: ${c.border}">
+          <span class="text-xs font-bold px-2 py-0.5 rounded-full category-badge" style="background-color: ${c.light}; --category-ink: ${c.border}; --category-accent: ${c.bg}">
             ${pct}%
           </span>
         </div>
@@ -1649,7 +1666,7 @@ function showSessionDetail(s, index) {
             ${exIdx + 1}
           </span>
           <h4 class="font-bold text-sm text-white">${exName}</h4>
-          <span class="px-2 py-0.5 text-[11px] rounded-md font-medium" style="background-color: ${mColor.light}; color: ${mColor.border}">
+          <span class="px-2 py-0.5 text-[11px] rounded-md font-medium category-badge" style="background-color: ${mColor.light}; --category-ink: ${mColor.border}; --category-accent: ${mColor.bg}">
             ${muscle}
           </span>
           ${secBadgesHtml}
@@ -1690,6 +1707,7 @@ window.setFilterDirectly = setFilterDirectly;
  * Muscle Group Radar Charts (Reps & Volume, Current vs Previous Period)
  */
 function renderMuscleRadarCharts() {
+  const palette = window.HevyTheme.chartColors();
   const repsCanvas = document.getElementById('radarRepsChart');
   const volCanvas = document.getElementById('radarVolumeChart');
   if (!repsCanvas || !volCanvas) return;
@@ -1810,11 +1828,11 @@ function renderMuscleRadarCharts() {
         {
           label: prevLabel,
           data: prevArr,
-          borderColor: '#1e3a5f',
-          backgroundColor: 'rgba(30, 58, 95, 0.35)',
+          borderColor: palette.previous,
+          backgroundColor: palette.previousFill,
           borderWidth: 1.5,
-          pointBackgroundColor: '#1e3a5f',
-          pointBorderColor: '#1e3a5f',
+          pointBackgroundColor: palette.previous,
+          pointBorderColor: palette.previous,
           pointRadius: 2.5,
           pointHoverRadius: 4
         }
@@ -1826,10 +1844,10 @@ function renderMuscleRadarCharts() {
       plugins: {
         legend: { display: false },
         tooltip: {
-          backgroundColor: '#121215',
-          titleColor: '#ffffff',
-          bodyColor: '#cbd5e1',
-          borderColor: '#26262c',
+          backgroundColor: palette.surface,
+          titleColor: palette.foreground,
+          bodyColor: palette.foreground,
+          borderColor: palette.border,
           borderWidth: 1,
           callbacks: {
             label: (item) => ` ${item.dataset.label}: ${item.raw.toLocaleString('es-ES')} ${unit}`
@@ -1839,10 +1857,10 @@ function renderMuscleRadarCharts() {
       scales: {
         r: {
           beginAtZero: true,
-          grid: { color: 'rgba(255, 255, 255, 0.07)' },
-          angleLines: { color: 'rgba(255, 255, 255, 0.07)' },
+          grid: { color: palette.chartGrid },
+          angleLines: { color: palette.chartGrid },
           pointLabels: {
-            color: '#cbd5e1',
+            color: palette.foreground,
             font: { size: 11, weight: '600', family: 'monospace' }
           },
           ticks: { display: false }
@@ -1965,7 +1983,7 @@ function renderActivityCalendar() {
     weeks.push(week);
   }
 
-  const INTENSITY_COLORS = ['#1c1c1e', '#0c2d4d', '#114b82', '#1668b8', '#3b82f6'];
+  const INTENSITY_COLORS = [0, 1, 2, 3, 4].map(level => `var(--hevy-calendar-${level})`);
   const DAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
 
   let monthRowHtml = '<div class="flex gap-1.5 mb-1.5">';
