@@ -289,12 +289,16 @@
           </button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2.5">
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-[#a1a1aa] text-[11px]">Desde</span>
-            <input type="date" id="dateStart" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-[#2563eb]">
-            <span class="text-[#a1a1aa] text-[11px]">Hasta</span>
-            <input type="date" id="dateEnd" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-[#2563eb]">
+        <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2.5">
+          <div class="date-range text-xs">
+            <label>
+              <span class="text-[#a1a1aa] text-[11px]">Desde</span>
+              <input type="date" id="dateStart" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-[#2563eb]">
+            </label>
+            <label>
+              <span class="text-[#a1a1aa] text-[11px]">Hasta</span>
+              <input type="date" id="dateEnd" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-xs text-white focus:outline-none focus:border-[#2563eb]">
+            </label>
           </div>
 
           <div class="flex items-center bg-[#1a1a1f] rounded-lg p-0.5 border border-[#26262c] text-xs">
@@ -569,8 +573,8 @@
           Calendario de Actividad
         </h2>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <div class="flex flex-wrap items-center gap-2">
+        <div class="flex min-w-0 max-w-full flex-wrap items-center gap-3">
+          <div class="flex min-w-0 max-w-full flex-wrap items-center gap-2">
             <select id="calendarRangeSelect" class="bg-[#1a1a1f] border border-[#26262c] rounded-lg py-1 px-2.5 text-xs text-white focus:outline-none focus:border-[#2563eb] cursor-pointer">
               <option value="1y">Último año</option>
               <option value="6m">Últimos 6 meses</option>
@@ -581,10 +585,15 @@
               <option value="filter">Rango seleccionado arriba</option>
               <option value="custom">Personalizado...</option>
             </select>
-            <div id="calendarCustomDates" class="hidden flex items-center gap-1.5 text-xs font-mono">
-              <input type="date" id="calDateStart" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-white focus:outline-none focus:border-[#2563eb]">
-              <span class="text-[#a1a1aa]">&rarr;</span>
-              <input type="date" id="calDateEnd" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-white focus:outline-none focus:border-[#2563eb]">
+            <div id="calendarCustomDates" class="date-range hidden text-xs">
+              <label>
+                <span class="text-[#a1a1aa] text-[11px]">Desde</span>
+                <input type="date" id="calDateStart" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-white focus:outline-none focus:border-[#2563eb]">
+              </label>
+              <label>
+                <span class="text-[#a1a1aa] text-[11px]">Hasta</span>
+                <input type="date" id="calDateEnd" class="bg-[#1a1a1f] border border-[#26262c] rounded-md px-2 py-1 text-white focus:outline-none focus:border-[#2563eb]">
+              </label>
             </div>
           </div>
           <div class="flex items-center bg-[#1a1a1f] rounded-lg border border-[#26262c] p-0.5 text-[11px] font-medium">
