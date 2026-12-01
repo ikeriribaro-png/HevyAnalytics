@@ -371,19 +371,21 @@ let toastTimeout;
 function showToast(message, isError = false) {
   const toast = document.getElementById('toast');
   clearTimeout(toastTimeout);
-  toast.className = `pointer-events-none fixed bottom-6 right-6 z-50 transform transition-all duration-200 motion-reduce:transition-none max-w-md p-3 rounded-xl shadow-2xl border flex items-center gap-2 text-xs ${
+  toast.className = `pointer-events-none fixed bottom-6 right-6 z-50 max-w-md p-3 rounded-xl shadow-2xl border flex items-center gap-2 text-xs ${
     isError 
-      ? 'bg-red-950/90 border-red-500/50 text-red-200 translate-y-0 opacity-100' 
-      : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200 translate-y-0 opacity-100'
+      ? 'bg-red-950/90 border-red-500/50 text-red-200'
+      : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200'
   }`;
   const icon = document.createElement('i');
   icon.className = `fa-solid ${isError ? 'fa-circle-exclamation text-red-400' : 'fa-circle-check text-emerald-400'} text-lg`;
   icon.setAttribute('aria-hidden', 'true');
   const text = document.createElement('span');
   text.textContent = message;
+  toast.hidden = false;
   toast.replaceChildren(icon, text);
   toastTimeout = setTimeout(() => {
-    toast.classList.add('translate-y-24', 'opacity-0');
+    toast.hidden = true;
+    toast.replaceChildren();
   }, isError ? 2800 : 2000);
 }
 

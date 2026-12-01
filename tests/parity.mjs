@@ -105,4 +105,38 @@ for (const [script, data] of [['app.js', client], ['static/app.js', server]]) {
   assert.equal(nodes.kpiAvgVolumePrevious.textContent, 'Promedio anterior: —');
 }
 
-console.log('CSV validation, per-session calculations, period averages and weekly/monthly charts passed.');
+for (const script of ['app.js', 'static/app.js']) {
+  const toast = { hidden: true, children: [] };
+  toast.replaceChildren = (...children) => { toast.children = children; };
+  const timers = new Map();
+  let nextTimer = 0;
+  const context = dashboardContext(script, [], {
+    document: {
+      addEventListener() {},
+      getElementById: () => toast,
+      createElement: () => ({ setAttribute() {} }),
+    },
+    setTimeout: (callback, duration) => {
+      timers.set(++nextTimer, { callback, duration });
+      return nextTimer;
+    },
+    clearTimeout: id => timers.delete(id),
+  });
+  vm.runInContext("showToast('CSV importado')", context);
+  assert.equal(toast.hidden, false);
+  assert.equal(timers.get(1).duration, 2000);
+  timers.get(1).callback();
+  assert.equal(toast.hidden, true);
+  assert.equal(toast.children.length, 0);
+
+  vm.runInContext("showToast('CSV importado'); showToast('<b>Error</b>', true)", context);
+  assert.equal(timers.has(2), false);
+  assert.equal(timers.get(3).duration, 2800);
+  assert.equal(toast.hidden, false);
+  assert.equal(toast.children[1].textContent, '<b>Error</b>');
+  timers.get(3).callback();
+  assert.equal(toast.hidden, true);
+  assert.equal(toast.children.length, 0);
+}
+
+console.log('CSV validation, per-session calculations, period averages, charts and notifications passed.');
