@@ -360,20 +360,25 @@ function setupEventListeners() {
   if (calEndEl) calEndEl.addEventListener('change', () => renderActivityCalendar());
 }
 
+let toastTimeout;
+
 function showToast(message, isError = false) {
   const toast = document.getElementById('toast');
-  toast.className = `fixed bottom-6 right-6 z-50 transform transition-all duration-300 max-w-md p-4 rounded-xl shadow-2xl border flex items-center gap-3 text-sm ${
+  clearTimeout(toastTimeout);
+  toast.className = `pointer-events-none fixed bottom-6 right-6 z-50 transform transition-all duration-200 motion-reduce:transition-none max-w-md p-3 rounded-xl shadow-2xl border flex items-center gap-2 text-xs ${
     isError 
       ? 'bg-red-950/90 border-red-500/50 text-red-200 translate-y-0 opacity-100' 
       : 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200 translate-y-0 opacity-100'
   }`;
-  toast.innerHTML = `
-    <i class="fa-solid ${isError ? 'fa-circle-exclamation text-red-400' : 'fa-circle-check text-emerald-400'} text-lg"></i>
-    <span>${message}</span>
-  `;
-  setTimeout(() => {
+  const icon = document.createElement('i');
+  icon.className = `fa-solid ${isError ? 'fa-circle-exclamation text-red-400' : 'fa-circle-check text-emerald-400'} text-lg`;
+  icon.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  text.textContent = message;
+  toast.replaceChildren(icon, text);
+  toastTimeout = setTimeout(() => {
     toast.classList.add('translate-y-24', 'opacity-0');
-  }, 4500);
+  }, isError ? 2800 : 2000);
 }
 
 async function fetchData() {
