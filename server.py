@@ -10,7 +10,9 @@ import os
 import sys
 import csv
 import json
+import math
 import re
+import tempfile
 import threading
 import webbrowser
 import time
@@ -621,7 +623,9 @@ def parse_hevy_date(date_str):
         return None
     day, mon_str, year, hr, mn = m.groups()
     mon_key = mon_str[:4] if mon_str[:4] in SPANISH_MONTHS else mon_str[:3]
-    month = SPANISH_MONTHS.get(mon_key, 1)
+    month = SPANISH_MONTHS.get(mon_key)
+    if month is None:
+        return None
     hr = int(hr) if hr else 0
     mn = int(mn) if mn else 0
     try:
@@ -735,21 +739,39 @@ def load_and_parse_csv(filepath):
         else:
             return False, f"Archivo no encontrado en {filepath}"
 
+    CACHE.update(parse_workout_csv(filepath))
+    return True, "Datos cargados correctamente"
+
+
+def parse_workout_csv(filepath, *, validate_export=False):
     workouts_map = {}
     total_rows = 0
 
-    with open(filepath, mode="r", encoding="utf-8-sig", errors="replace") as f:
-        reader = csv.DictReader(f)
+    encoding_errors = "strict" if validate_export else "replace"
+    with open(filepath, mode="r", encoding="utf-8-sig", errors=encoding_errors, newline="") as f:
+        reader = csv.DictReader(f, strict=validate_export)
+        required_columns = {"start_time", "exercise_title"}
+        if validate_export and not required_columns.issubset(reader.fieldnames or []):
+            raise ValueError("faltan columnas de la exportación de Hevy")
         for row in reader:
             total_rows += 1
             start_str = (row.get("start_time") or "").strip()
             title = (row.get("title") or "Entrenamiento").strip()
+            raw_exercise = row.get("exercise_title")
+            ex_title = (raw_exercise or "Sin ejercicio").strip()
+            if validate_export and (
+                not start_str or not raw_exercise or not ex_title
+                or None in row or None in row.values()
+            ):
+                raise ValueError(f"fila {reader.line_num} incompleta o con columnas de sobra")
             if not start_str:
                 continue
 
             session_key = (start_str, title)
             if session_key not in workouts_map:
                 dt = parse_hevy_date(start_str)
+                if validate_export and dt is None:
+                    raise ValueError(f"fecha de inicio inválida en la fila {reader.line_num}")
                 end_str = (row.get("end_time") or "").strip()
                 end_dt = parse_hevy_date(end_str)
                 
@@ -772,16 +794,21 @@ def load_and_parse_csv(filepath):
 
             try:
                 w_kg = float(row.get("weight_kg") or 0)
-            except Exception:
+            except ValueError:
+                if validate_export:
+                    raise ValueError(f"peso inválido en la fila {reader.line_num}") from None
                 w_kg = 0.0
+            if validate_export and not math.isfinite(w_kg):
+                raise ValueError(f"peso inválido en la fila {reader.line_num}")
 
             try:
                 reps = int(float(row.get("reps") or 0))
-            except Exception:
+            except (ValueError, OverflowError):
+                if validate_export:
+                    raise ValueError(f"repeticiones inválidas en la fila {reader.line_num}") from None
                 reps = 0
 
             set_type = (row.get("set_type") or "normal").strip().lower()
-            ex_title = (row.get("exercise_title") or "Sin ejercicio").strip()
             ex_notes = (row.get("exercise_notes") or "").strip()
             rpe = (row.get("rpe") or "").strip()
 
@@ -805,6 +832,9 @@ def load_and_parse_csv(filepath):
                 "is_pr": False
             }
             workouts_map[session_key]["sets"].append(set_obj)
+
+    if validate_export and not workouts_map:
+        raise ValueError("la exportación está vacía")
 
     sorted_sessions = sorted(workouts_map.values(), key=lambda w: w["timestamp"])
 
@@ -893,12 +923,7 @@ def load_and_parse_csv(filepath):
         sess["total_reps"] = sum(s["reps"] for s in sess["sets"])
         sess["grouped_exercises"] = grouped_exercises
 
-    CACHE["sessions"] = sorted_sessions
-    CACHE["exercises"] = sorted(list(all_exercises))
-    CACHE["exercise_balance_map"] = {ex: infer_biomechanics(ex) for ex in set(EXERCISE_MUSCLE_MAP.keys()) | all_exercises}
-    CACHE["total_rows"] = total_rows
-    CACHE["min_date"] = sorted_sessions[0]["date_day"] if sorted_sessions else ""
-    CACHE["max_date"] = sorted_sessions[-1]["date_day"] if sorted_sessions else ""
+    exercise_balance_map = {ex: infer_biomechanics(ex) for ex in EXERCISE_MUSCLE_MAP.keys() | all_exercises}
 
     # Second pass: compute biomechanically balanced metrics (equivalent kg)
     for sess in sorted_sessions:
@@ -916,7 +941,7 @@ def load_and_parse_csv(filepath):
         for s in sess["sets"]:
             ex = s["exercise_title"]
             m = s["muscle_group"]
-            bio = CACHE["exercise_balance_map"].get(ex) or infer_biomechanics(ex)
+            bio = exercise_balance_map[ex]
 
             eq_weight = calc_balanced_weight(s["weight_kg"], s["reps"], m, bio, DEFAULT_BODYWEIGHT_KG)
             if eq_weight > 0 and s["reps"] > 0:
@@ -966,8 +991,33 @@ def load_and_parse_csv(filepath):
     
     file_stat = os.stat(filepath)
     mtime_str = datetime.fromtimestamp(file_stat.st_mtime).strftime("%d/%m/%Y %H:%M")
-    CACHE["source_info"] = f"{os.path.basename(filepath)} (Modificado: {mtime_str})"
-    return True, "Datos cargados correctamente"
+    return {
+        "sessions": sorted_sessions,
+        "exercises": sorted(all_exercises),
+        "exercise_balance_map": exercise_balance_map,
+        "total_rows": total_rows,
+        "min_date": sorted_sessions[0]["date_day"] if sorted_sessions else "",
+        "max_date": sorted_sessions[-1]["date_day"] if sorted_sessions else "",
+        "source_info": f"{os.path.basename(filepath)} (Modificado: {mtime_str})",
+    }
+
+
+def save_csv_upload(stream, remaining):
+    with tempfile.TemporaryDirectory(prefix=".upload-", dir=DATA_DIR) as staging_dir:
+        staged_csv = os.path.join(staging_dir, os.path.basename(CSV_PATH))
+        with open(staged_csv, "wb") as destination:
+            while remaining:
+                chunk = stream.read(min(remaining, 64 * 1024))
+                if not chunk:
+                    raise ValueError("la carga se interrumpió antes de recibir todo el archivo")
+                destination.write(chunk)
+                remaining -= len(chunk)
+
+        parsed = parse_workout_csv(staged_csv, validate_export=True)
+        os.chmod(staged_csv, 0o600)
+        os.replace(staged_csv, CSV_PATH)
+        CACHE.update(parsed)
+
 
 class DashboardHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
@@ -1027,6 +1077,27 @@ class DashboardHandler(SimpleHTTPRequestHandler):
 
         return super().do_GET()
 
+    def _receive_csv_upload(self):
+        try:
+            length = int(self.headers.get("Content-Length", 0))
+        except ValueError:
+            return 400, "No se pudo determinar el tamaño del CSV. Vuelve a seleccionarlo."
+
+        if length <= 0:
+            return 400, "El CSV está vacío. Selecciona una exportación de Hevy con sesiones."
+        if length > MAX_UPLOAD_BYTES:
+            return 413, "El CSV supera el límite de 50 MB."
+
+        try:
+            save_csv_upload(self.rfile, length)
+        except (csv.Error, ValueError, OverflowError) as exc:
+            return 400, f"No se pudo importar el CSV: {exc}. Se conservan los datos anteriores."
+        except OSError as exc:
+            self.log_error("CSV upload failed: %s", exc)
+            return 500, "No se pudo guardar el CSV. Se conservan los datos anteriores."
+
+        return 200, "CSV subido y procesado correctamente"
+
     def do_POST(self):
         url_parsed = urllib.parse.urlparse(self.path)
         path = url_parsed.path
@@ -1035,23 +1106,13 @@ class DashboardHandler(SimpleHTTPRequestHandler):
             if not self._is_local_origin():
                 self.send_error(403, "Forbidden origin")
                 return
-            content_length = int(self.headers.get("Content-Length", 0))
-            if content_length <= 0 or content_length > MAX_UPLOAD_BYTES:
-                self.send_error(413, "File too large or empty")
-                return
-            post_data = self.rfile.read(content_length)
-            
-            os.makedirs(DATA_DIR, exist_ok=True)
-            with open(CSV_PATH, "wb") as f:
-                f.write(post_data)
-            
-            ok, msg = load_and_parse_csv(CSV_PATH)
-            self.send_response(200 if ok else 400)
+            status, message = self._receive_csv_upload()
+            self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.end_headers()
             self.wfile.write(json.dumps({
-                "success": ok,
-                "message": msg,
+                "success": status == 200,
+                "message": message,
                 "source_info": CACHE["source_info"],
                 "session_count": len(CACHE["sessions"])
             }).encode("utf-8"))

@@ -124,7 +124,7 @@
       </button>
       <label class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 text-white cursor-pointer">
         CSV
-        <input type="file" class="hidden" onchange="document.getElementById('fileInput').files = this.files; document.getElementById('fileInput').dispatchEvent(new Event('change'));">
+        <input type="file" id="fileInputMobile" accept=".csv" class="hidden">
       </label>
     </div>
   </header>

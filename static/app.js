@@ -297,6 +297,7 @@ function setupEventListeners() {
 
   // Upload local CSV
   document.getElementById('fileInput').addEventListener('change', handleFileUpload);
+  document.getElementById('fileInputMobile').addEventListener('change', handleFileUpload);
 
   // Navigation
   document.getElementById('btnPrevSession').addEventListener('click', () => {
@@ -426,30 +427,28 @@ async function fetchData() {
 
 
 async function handleFileUpload(e) {
-  const file = e.target.files[0];
+  const input = e.target;
+  const file = input.files[0];
   if (!file) return;
 
-  const reader = new FileReader();
-  reader.onload = async (evt) => {
-    const content = evt.target.result;
-    try {
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/csv' },
-        body: content
-      });
-      const data = await res.json();
-      if (data.success) {
-        showToast('CSV subido y procesado correctamente');
-        await fetchData();
-      } else {
-        showToast(data.message || 'Error al procesar el archivo CSV', true);
-      }
-    } catch (err) {
-      showToast('Error al enviar el archivo al servidor', true);
+  try {
+    const res = await fetch('/api/upload', {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/csv' },
+      body: file,
+    });
+    const data = await res.json();
+    if (res.ok && data.success) {
+      showToast(data.message);
+      await fetchData();
+    } else {
+      showToast(data.message || 'Error al procesar el archivo CSV', true);
     }
-  };
-  reader.readAsArrayBuffer(file);
+  } catch (err) {
+    showToast('No se pudo enviar el CSV al servidor local.', true);
+  } finally {
+    input.value = '';
+  }
 }
 
 function rebuildFilterDropdown() {
