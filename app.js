@@ -70,16 +70,80 @@ document.addEventListener('DOMContentLoaded', () => {
   applyData(null, '');
 });
 
+function setupSectionNavigation() {
+  const desktopLinks = Array.from(document.querySelectorAll('#dashboardNav a'));
+  const sections = desktopLinks.map(link => document.getElementById(link.hash.slice(1)));
+  const mobileNav = document.getElementById('mobileDashboardNav');
+  const mobileHeader = mobileNav.closest('header');
+  const mobileLinks = desktopLinks.map(link => {
+    const mobileLink = link.cloneNode(true);
+    mobileLink.className = 'hevy-nav-item dashboard-mobile-link';
+    mobileNav.appendChild(mobileLink);
+    return mobileLink;
+  });
+
+  let activeIndex = -1;
+  let headerHeight = -1;
+  let framePending = false;
+
+  function updateActiveSection() {
+    framePending = false;
+    const height = mobileHeader.offsetHeight;
+    const headerChanged = height !== headerHeight;
+    if (headerChanged) {
+      headerHeight = height;
+      document.documentElement.style.setProperty('--dashboard-header-height', `${height}px`);
+    }
+
+    const threshold = headerHeight + 25;
+    let index = 0;
+    for (let i = 1; i < sections.length; i++) {
+      if (sections[i].getBoundingClientRect().top > threshold) break;
+      index = i;
+    }
+    const page = document.scrollingElement;
+    if (page.scrollTop > 0 && page.scrollHeight - page.clientHeight - page.scrollTop <= 2) {
+      index = sections.length - 1;
+    }
+    if (index === activeIndex && !headerChanged) return;
+    activeIndex = index;
+
+    for (const links of [desktopLinks, mobileLinks]) {
+      links.forEach((link, i) => {
+        const active = i === activeIndex;
+        link.classList.toggle('active', active);
+        if (active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      });
+    }
+
+    if (mobileNav.clientWidth) {
+      const menu = mobileNav.getBoundingClientRect();
+      const item = mobileLinks[activeIndex].getBoundingClientRect();
+      if (item.right > menu.right) mobileNav.scrollLeft += item.right - menu.right;
+      else if (item.left < menu.left) mobileNav.scrollLeft -= menu.left - item.left;
+    }
+  }
+
+  function scheduleUpdate() {
+    if (framePending) return;
+    framePending = true;
+    window.requestAnimationFrame(updateActiveSection);
+  }
+
+  window.addEventListener('scroll', scheduleUpdate, { passive: true });
+  window.addEventListener('resize', scheduleUpdate);
+  window.addEventListener('hashchange', scheduleUpdate);
+  const observer = new ResizeObserver(scheduleUpdate);
+  observer.observe(mobileHeader);
+  observer.observe(sections[0]);
+  updateActiveSection();
+}
+
 function setupEventListeners() {
   document.addEventListener('hevy-theme-change', updateUI);
 
-  // Sidebar nav active state
-  document.querySelectorAll('.hevy-nav-item[href]').forEach(link => {
-    link.addEventListener('click', () => {
-      document.querySelectorAll('.hevy-nav-item[href]').forEach(l => l.classList.remove('active'));
-      link.classList.add('active');
-    });
-  });
+  setupSectionNavigation();
 
   // Metric buttons
   document.querySelectorAll('#metricTabs button').forEach(btn => {
@@ -232,6 +296,7 @@ function setupEventListeners() {
   const balanceUsedOnly = document.getElementById('balanceFilterUsedOnly');
 
   if (btnOpenBalance && balanceModal) {
+    document.getElementById('btnOpenBalanceSidebar').addEventListener('click', () => btnOpenBalance.click());
     btnOpenBalance.addEventListener('click', () => {
       if (inputBw) inputBw.value = userBodyweightKg;
       renderBalanceModal();
@@ -546,7 +611,7 @@ function setFilterDirectly(type, value) {
   document.getElementById('mainFilterSelect').value = value;
   currentFilterValue = value;
   updateUI();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  document.getElementById('chartSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 const PRESET_MONTHS = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 };

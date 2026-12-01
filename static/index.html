@@ -58,8 +58,8 @@
       </div>
 
       <!-- Navigation -->
-      <nav class="flex flex-col gap-1 text-[13px] font-medium">
-        <a href="#topSection" class="hevy-nav-item active flex items-center gap-3 px-3 py-2.5 rounded-lg">
+      <nav id="dashboardNav" aria-label="Secciones del panel" class="flex flex-col gap-1 text-[13px] font-medium">
+        <a href="#topSection" aria-current="location" class="hevy-nav-item active flex items-center gap-3 px-3 py-2.5 rounded-lg">
           <i class="fa-solid fa-house w-4 text-center text-sm"></i>
           <span>Resumen</span>
         </a>
@@ -83,7 +83,7 @@
           <i class="fa-regular fa-calendar w-4 text-center text-sm"></i>
           <span>Calendario</span>
         </a>
-        <button type="button" onclick="document.getElementById('btnOpenBalanceModal')?.click()" class="hevy-nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-left w-full">
+        <button type="button" id="btnOpenBalanceSidebar" class="hevy-nav-item flex items-center gap-3 px-3 py-2.5 rounded-lg text-left w-full">
           <i class="fa-solid fa-sliders w-4 text-center text-sm"></i>
           <span>Calibrar Factores</span>
         </button>
@@ -111,7 +111,7 @@
   </aside>
 
   <!-- MOBILE TOP BAR -->
-  <header class="lg:hidden border-b border-[#26262c] bg-[#121215] sticky top-0 z-40 px-4 py-3 flex items-center justify-between gap-3">
+  <header class="lg:hidden border-b border-[#26262c] bg-[#121215] sticky top-0 z-40 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-2">
       <i class="fa-solid fa-chart-simple text-brand-400 text-sm"></i><span class="text-sm font-semibold">Hevy Analytics</span>
     </div>
@@ -127,6 +127,7 @@
         <input type="file" id="fileInputMobile" accept=".csv" class="hidden">
       </label>
     </div>
+    <nav id="mobileDashboardNav" class="dashboard-mobile-nav" aria-label="Secciones del panel"></nav>
   </header>
 
   <!-- NOTIFICATION BANNER -->
