@@ -3,614 +3,33 @@
  * Nothing is uploaded anywhere. Exposes window.HevyCore.parseCsv(text).
  */
 (function () {
-  const EXERCISE_MUSCLE_MAP = {
-    // Pecho
-    "Bench Press (Barbell)": "Pecho",
-    "Bench Press (Dumbbell)": "Pecho",
-    "Bench Press (Smith Machine)": "Pecho",
-    "Bench Press (Cable)": "Pecho",
-    "Bench Press - Close Grip (Barbell)": "Pecho",
-    "Bench Press - Wide Grip (Barbell)": "Pecho",
-    "Butterfly (Pec Deck)": "Pecho",
-    "Cable Fly Crossovers": "Pecho",
-    "Chest Dip": "Pecho",
-    "Chest Dip (Assisted)": "Pecho",
-    "Chest Dip (Weighted)": "Pecho",
-    "Chest Fly (Band)": "Pecho",
-    "Chest Fly (Dumbbell)": "Pecho",
-    "Chest Fly (Machine)": "Pecho",
-    "Chest Press (Band)": "Pecho",
-    "Chest Press (Machine)": "Pecho",
-    "Decline Bench Press (Barbell)": "Pecho",
-    "Decline Bench Press (Dumbbell)": "Pecho",
-    "Decline Bench Press (Machine)": "Pecho",
-    "Decline Bench Press (Smith Machine)": "Pecho",
-    "Decline Chest Fly (Dumbbell)": "Pecho",
-    "Dips": "Pecho",
-    "Floor Press (Barbell)": "Pecho",
-    "Floor Press (Dumbbell)": "Pecho",
-    "Incline Bench Press (Barbell)": "Pecho",
-    "Incline Bench Press (Dumbbell)": "Pecho",
-    "Incline Bench Press (Smith Machine)": "Pecho",
-    "Incline Chest Fly (Dumbbell)": "Pecho",
-    "Incline Chest Press (Machine)": "Pecho",
-    "Incline Push Up": "Pecho",
-    "Iso-Lateral Chest Press (Machine)": "Pecho",
-    "Low Cable Fly Crossovers": "Pecho",
-    "Pullover (Dumbbell)": "Pecho",
-    "Push Up": "Pecho",
-    "Push Up (Weighted)": "Pecho",
-    "Seated Chest Flys (Cable)": "Pecho",
-    "Single Arm Cable Crossover": "Pecho",
+  const { groups, legacy, aliases, templates } = window.HevyExerciseCatalog;
+  const MUSCLE_ROLLUP_MAP = Object.fromEntries(Object.values(groups));
+  const ORDERED_MUSCLE_GROUPS = Object.keys(MUSCLE_ROLLUP_MAP);
+  const EXERCISE_MUSCLE_MAP = Object.create(null);
+  const EXERCISE_SECONDARY_MUSCLES = Object.create(null);
 
-    // Espalda
-    "Back Extension": "Espalda",
-    "Back Extension (Hyperextension)": "Espalda",
-    "Back Extension (Weighted Hyperextension)": "Espalda",
-    "Bent Over One Arm Row (Dumbbell)": "Espalda",
-    "Bent Over Row (Band)": "Espalda",
-    "Bent Over Row (Barbell)": "Espalda",
-    "Bent Over Row (Dumbbell)": "Espalda",
-    "Chest Supported Incline Row (Dumbbell)": "Espalda",
-    "Chest Supported Y Raise (Dumbbell)": "Espalda",
-    "Chin Up": "Espalda",
-    "Chin Up (Assisted)": "Espalda",
-    "Chin Up (Weighted)": "Espalda",
-    "Deadlift (Band)": "Espalda",
-    "Deadlift (Barbell)": "Espalda",
-    "Deadlift (Dumbbell)": "Espalda",
-    "Deadlift (Smith Machine)": "Espalda",
-    "Deadlift (Trap Bar)": "Espalda",
-    "Dumbbell Row": "Espalda",
-    "Good Morning (Barbell)": "Espalda",
-    "Inverted Row": "Espalda",
-    "Iso-Lateral High Row (Machine)": "Espalda",
-    "Iso-Lateral Low Row": "Espalda",
-    "Iso-Lateral Row (Machine)": "Espalda",
-    "Kneeling Pulldown (Band)": "Espalda",
-    "Lat Pulldown (Band)": "Espalda",
-    "Lat Pulldown (Cable)": "Espalda",
-    "Lat Pulldown (Machine)": "Espalda",
-    "Lat Pulldown - Close Grip (Cable)": "Espalda",
-    "Meadows Rows (Barbell)": "Espalda",
-    "Pendlay Row (Barbell)": "Espalda",
-    "Pull Up": "Espalda",
-    "Pull Up (Assisted)": "Espalda",
-    "Pull Up (Band)": "Espalda",
-    "Pull Up (Weighted)": "Espalda",
-    "Rack Pull": "Espalda",
-    "Renegade Row (Dumbbell)": "Espalda",
-    "Reverse Grip Lat Pulldown (Cable)": "Espalda",
-    "Rope Straight Arm Pulldown": "Espalda",
-    "Seated Cable Row - Bar Grip": "Espalda",
-    "Seated Cable Row - Bar Wide Grip": "Espalda",
-    "Seated Cable Row - V Grip (Cable)": "Espalda",
-    "Seated Row (Machine)": "Espalda",
-    "Shrug (Barbell)": "Espalda",
-    "Shrug (Dumbbell)": "Espalda",
-    "Shrug (Machine)": "Espalda",
-    "Shrug (Smith Machine)": "Espalda",
-    "Single Arm Cable Row": "Espalda",
-    "Single Arm Lat Pulldown": "Espalda",
-    "Straight Arm Lat Pulldown (Cable)": "Espalda",
-    "Sumo Deadlift (Barbell)": "Espalda",
-    "Superman": "Espalda",
-    "T Bar Row": "Espalda",
-    "Upright Row (Barbell)": "Espalda",
+  const exerciseGroups = { ...legacy, ...templates };
+  for (const [alias, title] of Object.entries(aliases)) {
+    if (!Object.hasOwn(templates, alias)) exerciseGroups[alias] = templates[title];
+  }
+  for (const [title, [primary, ...secondary]] of Object.entries(exerciseGroups)) {
+    EXERCISE_MUSCLE_MAP[title] = groups[primary][0];
+    EXERCISE_SECONDARY_MUSCLES[title] = secondary.map(group => [groups[group][0], 0.5]);
+  }
 
-    // Hombros
-    "Arnold Press (Dumbbell)": "Hombro",
-    "Band Pullaparts": "Hombro",
-    "Cable Shoulder Press": "Hombro",
-    "Face Pull": "Hombro",
-    "Front Raise (Band)": "Hombro",
-    "Front Raise (Barbell)": "Hombro",
-    "Front Raise (Cable)": "Hombro",
-    "Front Raise (Dumbbell)": "Hombro",
-    "Front Raise (Suspension)": "Hombro",
-    "Handstand Push Up": "Hombro",
-    "Lateral Raise (Band)": "Hombro",
-    "Lateral Raise (Cable)": "Hombro",
-    "Lateral Raise (Dumbbell)": "Hombro",
-    "Lateral Raise (Machine)": "Hombro",
-    "Military Press (Barbell)": "Hombro",
-    "Overhead Press (Barbell)": "Hombro",
-    "Overhead Press (Dumbbell)": "Hombro",
-    "Overhead Press (Smith Machine)": "Hombro",
-    "Pike Pushup": "Hombro",
-    "Push Press": "Hombro",
-    "Rear Delt Reverse Fly (Cable)": "Hombro",
-    "Rear Delt Reverse Fly (Dumbbell)": "Hombro",
-    "Rear Delt Reverse Fly (Machine)": "Hombro",
-    "Reverse Fly Single Arm (Cable)": "Hombro",
-    "Seated Overhead Press (Barbell)": "Hombro",
-    "Seated Overhead Press (Dumbbell)": "Hombro",
-    "Seated Shoulder Press (Machine)": "Hombro",
-    "Shoulder Press (Dumbbell)": "Hombro",
-    "Shoulder Press (Machine plates)": "Hombro",
-    "Single Arm Lateral Raise (Cable)": "Hombro",
-    "Upright Row (Cable)": "Hombro",
-    "Upright Row (Dumbbell)": "Hombro",
+  function normalizeExerciseTitle(title) {
+    return title.normalize('NFKC').toLowerCase().replace(/[‐-―−]/g, '-').replace(/\s+/g, ' ').trim();
+  }
 
-    // Piernas
-    "Box Jump": "Pierna",
-    "Box Squat (Barbell)": "Pierna",
-    "Bulgarian Split Squat": "Pierna",
-    "Calf Extension (Machine)": "Pierna",
-    "Calf Press (Machine)": "Pierna",
-    "Donkey Calf Raise": "Pierna",
-    "Front Squat (Barbell)": "Pierna",
-    "Glute Bridge": "Pierna",
-    "Glute Ham Raise": "Pierna",
-    "Glute Kickback (Machine)": "Pierna",
-    "Glute Kickback on Floor": "Pierna",
-    "Goblet Squat": "Pierna",
-    "Hack Squat": "Pierna",
-    "Hack Squat (Machine)": "Pierna",
-    "Hip Abduction (Machine)": "Pierna",
-    "Hip Adduction (Machine)": "Pierna",
-    "Hip Thrust": "Pierna",
-    "Hip Thrust (Barbell)": "Pierna",
-    "Hip Thrust (Machine)": "Pierna",
-    "Hip Thrust (Smith Machine)": "Pierna",
-    "Jump Squat": "Pierna",
-    "Leg Extension (Machine)": "Pierna",
-    "Leg Press (Machine)": "Pierna",
-    "Leg Press Horizontal (Machine)": "Pierna",
-    "Lunge": "Pierna",
-    "Lunge (Barbell)": "Pierna",
-    "Lunge (Dumbbell)": "Pierna",
-    "Lying Leg Curl (Machine)": "Pierna",
-    "Nordic Hamstrings Curls": "Pierna",
-    "Pause Squat (Barbell)": "Pierna",
-    "Pendulum Squat (Machine)": "Pierna",
-    "Pistol Squat": "Pierna",
-    "Reverse Lunge": "Pierna",
-    "Reverse Lunge (Barbell)": "Pierna",
-    "Reverse Lunge (Dumbbell)": "Pierna",
-    "Romanian Deadlift (Barbell)": "Pierna",
-    "Romanian Deadlift (Dumbbell)": "Pierna",
-    "Seated Calf Raise": "Pierna",
-    "Seated Leg Curl (Machine)": "Pierna",
-    "Single Leg Extensions": "Pierna",
-    "Single Leg Hip Thrust": "Pierna",
-    "Single Leg Press (Machine)": "Pierna",
-    "Single Leg Romanian Deadlift (Barbell)": "Pierna",
-    "Single Leg Romanian Deadlift (Dumbbell)": "Pierna",
-    "Sissy Squat (Weighted)": "Pierna",
-    "Squat (Band)": "Pierna",
-    "Squat (Barbell)": "Pierna",
-    "Squat (Bodyweight)": "Pierna",
-    "Squat (Dumbbell)": "Pierna",
-    "Squat (Machine)": "Pierna",
-    "Squat (Smith Machine)": "Pierna",
-    "Standing Calf Raise": "Pierna",
-    "Standing Calf Raise (Barbell)": "Pierna",
-    "Standing Calf Raise (Dumbbell)": "Pierna",
-    "Standing Calf Raise (Machine)": "Pierna",
-    "Standing Calf Raise (Smith)": "Pierna",
-    "Standing Leg Curls": "Pierna",
-    "Step Up": "Pierna",
-    "Stiff Leg Deadlift (Barbell)": "Pierna",
-    "Sumo Squat": "Pierna",
-    "Walking Lunge": "Pierna",
-    "Walking Lunge (Dumbbell)": "Pierna",
-    "Wall Sit": "Pierna",
-    "Zercher Squat": "Pierna",
+  const EXERCISE_TITLES = new Map(Object.keys(EXERCISE_MUSCLE_MAP).map(title => [normalizeExerciseTitle(title), title]));
 
-    // Bíceps
-    "21s Bicep Curl": "Bíceps",
-    "Bayesian": "Bíceps",
-    "Behind the Back Bicep Curl (Cable)": "Bíceps",
-    "Behind the Back Wrist Curl (Barbell)": "Bíceps",
-    "Bicep Curl (Barbell)": "Bíceps",
-    "Bicep Curl (Cable)": "Bíceps",
-    "Bicep Curl (Dumbbell)": "Bíceps",
-    "Bicep Curl (Machine)": "Bíceps",
-    "Bicep Curl (Suspension)": "Bíceps",
-    "Concentration Curl": "Bíceps",
-    "Cross Body Hammer Curl": "Bíceps",
-    "Curl Martillo Cable Unilateral": "Bíceps",
-    "Drag Curl": "Bíceps",
-    "EZ Bar Biceps Curl": "Bíceps",
-    "Hammer Curl (Band)": "Bíceps",
-    "Hammer Curl (Cable)": "Bíceps",
-    "Hammer Curl (Dumbbell)": "Bíceps",
-    "Overhead Curl (Cable)": "Bíceps",
-    "Plate Curl": "Bíceps",
-    "Preacher Curl (Barbell)": "Bíceps",
-    "Preacher Curl (Dumbbell)": "Bíceps",
-    "Preacher Curl (Machine)": "Bíceps",
-    "Reverse Curl (Barbell)": "Bíceps",
-    "Reverse Curl (Cable)": "Bíceps",
-    "Reverse Curl (Dumbbell)": "Bíceps",
-    "Seated Incline Curl (Dumbbell)": "Bíceps",
-    "Single Arm Curl (Cable)": "Bíceps",
-    "Spider Curl (Barbell)": "Bíceps",
-    "Spider Curl (Dumbbell)": "Bíceps",
-    "Wrist Curl (Barbell)": "Bíceps",
-    "Wrist Curl (Dumbbell)": "Bíceps",
-    "Zottman Curl (Dumbbell)": "Bíceps",
-
-    // Tríceps
-    "Bench Dip": "Tríceps",
-    "Diamond Push Up": "Tríceps",
-    "EZ Bar Skullcrusher": "Tríceps",
-    "Floor Triceps Dip": "Tríceps",
-    "Overhead Triceps Extension (Cable)": "Tríceps",
-    "Seated Dip Machine": "Tríceps",
-    "Seated Triceps Press": "Tríceps",
-    "Single Arm Triceps Pushdown (Cable)": "Tríceps",
-    "Skullcrusher (Barbell)": "Tríceps",
-    "Skullcrusher (Dumbbell)": "Tríceps",
-    "Triceps Dip": "Tríceps",
-    "Triceps Dip (Assisted)": "Tríceps",
-    "Triceps Dip (Weighted)": "Tríceps",
-    "Triceps Extension (Barbell)": "Tríceps",
-    "Triceps Extension (Cable)": "Tríceps",
-    "Triceps Extension (Dumbbell)": "Tríceps",
-    "Triceps Extension (Machine)": "Tríceps",
-    "Triceps Kickback (Cable)": "Tríceps",
-    "Triceps Kickback (Dumbbell)": "Tríceps",
-    "Triceps Pressdown": "Tríceps",
-    "Triceps Pushdown": "Tríceps",
-    "Triceps Rope Pushdown": "Tríceps",
-    "Tríceps Bastardo": "Tríceps",
-    "Tríceps Bastardo Alto Barra": "Tríceps",
-    "Tríceps En Abdominales": "Tríceps",
-    "Tríceps Lonamico": "Tríceps",
-
-    // Abdomen / Core
-    "Ab Wheel": "Abdomen",
-    "Bicycle Crunch": "Abdomen",
-    "Cable Crunch": "Abdomen",
-    "Cable Twist": "Abdomen",
-    "Crunch": "Abdomen",
-    "Crunch (Machine)": "Abdomen",
-    "Crunch (Weighted)": "Abdomen",
-    "Dead Bug": "Abdomen",
-    "Decline Crunch": "Abdomen",
-    "Decline Crunch (Weighted)": "Abdomen",
-    "Dragon Flag": "Abdomen",
-    "Dragonfly": "Abdomen",
-    "Hanging Knee Raise": "Abdomen",
-    "Hanging Leg Raise": "Abdomen",
-    "Hollow Rock": "Abdomen",
-    "Jackknife (Suspension)": "Abdomen",
-    "Knee Raise Parallel Bars": "Abdomen",
-    "Leg Raise Parallel Bars": "Abdomen",
-    "L-Sit Hold": "Abdomen",
-    "Lying Leg Raise": "Abdomen",
-    "Mountain Climber": "Abdomen",
-    "Oblique Crunch": "Abdomen",
-    "Plank": "Abdomen",
-    "Reverse Crunch": "Abdomen",
-    "Russian Twist (Bodyweight)": "Abdomen",
-    "Russian Twist (Weighted)": "Abdomen",
-    "Side Plank": "Abdomen",
-    "Sit Up": "Abdomen",
-    "Sit Up (Weighted)": "Abdomen",
-    "Toes to Bar": "Abdomen",
-    "Torso Rotation (Machine)": "Abdomen",
-    "V Up": "Abdomen",
-    "Woodchoppers": "Abdomen",
-
-    // Cardio / Otro
-    "Aerobics": "Cardio / Otro",
-    "Air Bike": "Cardio / Otro",
-    "Battle Ropes": "Cardio / Otro",
-    "Burpee": "Cardio / Otro",
-    "Climbing": "Cardio / Otro",
-    "Cycling": "Cardio / Otro",
-    "Elliptical Trainer": "Cardio / Otro",
-    "Farmers Walk": "Cardio / Otro",
-    "HIIT": "Cardio / Otro",
-    "Hiking": "Cardio / Otro",
-    "Jump Rope": "Cardio / Otro",
-    "Jumping Jack": "Cardio / Otro",
-    "Kettlebell Swing": "Cardio / Otro",
-    "Rowing Machine": "Cardio / Otro",
-    "Running": "Cardio / Otro",
-    "Skiing": "Cardio / Otro",
-    "Sled Push": "Cardio / Otro",
-    "Spinning": "Cardio / Otro",
-    "Sprints": "Cardio / Otro",
-    "Stair Machine": "Cardio / Otro",
-    "Stretching": "Cardio / Otro",
-    "Swimming": "Cardio / Otro",
-    "Thruster (Barbell)": "Cardio / Otro",
-    "Treadmill": "Cardio / Otro",
-    "Walking": "Cardio / Otro",
-    "Yoga": "Cardio / Otro",
-    "atraco a maquina Al Fallo": "Cardio / Otro"
-  };
-
-  // Secondary muscles with fractional set weight: [muscle, weight]
-  const EXERCISE_SECONDARY_MUSCLES = {
-    "Bench Press (Barbell)": [
-      [
-        "Tríceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.5
-      ]
-    ],
-    "Bench Press - Close Grip (Barbell)": [
-      [
-        "Tríceps",
-        0.75
-      ],
-      [
-        "Hombro",
-        0.25
-      ]
-    ],
-    "Chest Press (Machine)": [
-      [
-        "Tríceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.5
-      ]
-    ],
-    "Incline Bench Press (Barbell)": [
-      [
-        "Hombro",
-        0.5
-      ],
-      [
-        "Tríceps",
-        0.5
-      ]
-    ],
-    "Incline Bench Press (Dumbbell)": [
-      [
-        "Hombro",
-        0.5
-      ],
-      [
-        "Tríceps",
-        0.5
-      ]
-    ],
-    "Chest Supported Incline Row (Dumbbell)": [
-      [
-        "Bíceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.25
-      ]
-    ],
-    "Chin Up": [
-      [
-        "Bíceps",
-        0.5
-      ]
-    ],
-    "Chin Up (Weighted)": [
-      [
-        "Bíceps",
-        0.5
-      ]
-    ],
-    "Deadlift (Barbell)": [
-      [
-        "Pierna",
-        0.5
-      ]
-    ],
-    "Iso-Lateral Row (Machine)": [
-      [
-        "Bíceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.25
-      ]
-    ],
-    "Lat Pulldown (Cable)": [
-      [
-        "Bíceps",
-        0.5
-      ]
-    ],
-    "Lat Pulldown (Machine)": [
-      [
-        "Bíceps",
-        0.5
-      ]
-    ],
-    "Pendlay Row (Barbell)": [
-      [
-        "Bíceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.25
-      ]
-    ],
-    "Pull Up": [
-      [
-        "Bíceps",
-        0.5
-      ]
-    ],
-    "Rack Pull": [
-      [
-        "Pierna",
-        0.5
-      ]
-    ],
-    "Seated Cable Row - Bar Grip": [
-      [
-        "Bíceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.25
-      ]
-    ],
-    "Seated Cable Row - Bar Wide Grip": [
-      [
-        "Bíceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.25
-      ]
-    ],
-    "Single Arm Cable Row": [
-      [
-        "Bíceps",
-        0.5
-      ],
-      [
-        "Hombro",
-        0.25
-      ]
-    ],
-    "Face Pull": [
-      [
-        "Espalda",
-        0.5
-      ]
-    ],
-    "Overhead Press (Smith Machine)": [
-      [
-        "Tríceps",
-        0.5
-      ]
-    ],
-    "Seated Shoulder Press (Machine)": [
-      [
-        "Tríceps",
-        0.5
-      ]
-    ],
-    "Shoulder Press (Dumbbell)": [
-      [
-        "Tríceps",
-        0.5
-      ]
-    ],
-    "Rear Delt Reverse Fly (Machine)": [
-      [
-        "Espalda",
-        0.25
-      ]
-    ],
-    "Incline Chest Press (Machine)": [
-      ["Hombro", 0.5],
-      ["Tríceps", 0.5]
-    ],
-    "Iso-Lateral Chest Press (Machine)": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.5]
-    ],
-    "Bench Press (Dumbbell)": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.5]
-    ],
-    "Bench Press (Smith Machine)": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.5]
-    ],
-    "Incline Bench Press (Smith Machine)": [
-      ["Hombro", 0.5],
-      ["Tríceps", 0.5]
-    ],
-    "Decline Bench Press (Barbell)": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "Chest Dip": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.5]
-    ],
-    "Chest Dip (Weighted)": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.5]
-    ],
-    "Dips": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.5]
-    ],
-    "Push Up": [
-      ["Tríceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "Bent Over Row (Barbell)": [
-      ["Bíceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "Bent Over Row (Dumbbell)": [
-      ["Bíceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "Dumbbell Row": [
-      ["Bíceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "T Bar Row": [
-      ["Bíceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "Seated Row (Machine)": [
-      ["Bíceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "Seated Cable Row - V Grip (Cable)": [
-      ["Bíceps", 0.5],
-      ["Hombro", 0.25]
-    ],
-    "Pull Up (Weighted)": [
-      ["Bíceps", 0.5]
-    ],
-    "Lat Pulldown - Close Grip (Cable)": [
-      ["Bíceps", 0.5]
-    ],
-    "Overhead Press (Barbell)": [
-      ["Tríceps", 0.5]
-    ],
-    "Overhead Press (Dumbbell)": [
-      ["Tríceps", 0.5]
-    ],
-    "Military Press (Barbell)": [
-      ["Tríceps", 0.5]
-    ],
-    "Arnold Press (Dumbbell)": [
-      ["Tríceps", 0.5]
-    ],
-    "Romanian Deadlift (Barbell)": [
-      ["Espalda", 0.5]
-    ],
-    "Romanian Deadlift (Dumbbell)": [
-      ["Espalda", 0.5]
-    ],
-    "Sumo Deadlift (Barbell)": [
-      ["Pierna", 0.5]
-    ],
-    "Reverse Fly Single Arm (Cable)": [
-      [
-        "Espalda",
-        0.25
-      ]
-    ]
-  };
+  function exerciseMuscles(title) {
+    const match = EXERCISE_TITLES.get(normalizeExerciseTitle(title));
+    return [EXERCISE_MUSCLE_MAP[match] || 'Otro', EXERCISE_SECONDARY_MUSCLES[match] || []];
+  }
 
   const MONTHS = {"ene": 1, "feb": 2, "mar": 3, "abr": 4, "may": 5, "jun": 6, "jul": 7, "ago": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dic": 12, "jan": 1, "apr": 4, "aug": 8, "dec": 12};
-
-  const ORDERED_MUSCLE_GROUPS = ["Pierna", "Espalda", "Pecho", "Bíceps", "Hombro", "Tríceps", "Abdomen", "Cardio / Otro"];
   const DEFAULT_BODYWEIGHT_KG = 75.0;
 
   const EXERCISE_BIOMECHANICS_OVERRIDES = {
@@ -752,7 +171,7 @@
   }
 
   function calcBalancedWeight(weightKg, reps, muscleGroup, bio, bwKg = DEFAULT_BODYWEIGHT_KG) {
-    if (reps <= 0 || muscleGroup === 'Cardio / Otro') return 0;
+    if (reps <= 0 || muscleGroup === 'Cardio') return 0;
     const bwRatio = Number(bio && bio.bw_ratio) || 0;
     const bilateral = Number(bio && bio.bilateral) || 1;
     const mech = Number(bio && bio.mech_factor) || 1;
@@ -856,7 +275,7 @@
     const volByMuscle = {};
     const setsByMuscle = {};
     for (const s of sets) {
-      const m = EXERCISE_MUSCLE_MAP[s.exercise_title] || 'Otro';
+      const m = MUSCLE_ROLLUP_MAP[s.muscle_group] || s.muscle_group;
       volByMuscle[m] = (volByMuscle[m] || 0) + s.volume_kg;
       setsByMuscle[m] = (setsByMuscle[m] || 0) + 1;
     }
@@ -975,12 +394,13 @@
       const w = parseFloat(get(row, 'weight_kg')) || 0;
       const reps = Math.trunc(parseFloat(get(row, 'reps')) || 0);
       const ex = get(row, 'exercise_title') || 'Sin ejercicio';
+      const [muscle, secondary] = exerciseMuscles(ex);
 
       sess.sets.push({
         set_index: Number.isNaN(parseInt(get(row, 'set_index'), 10)) ? sess.sets.length : parseInt(get(row, 'set_index'), 10),
         exercise_title: ex,
-        muscle_group: EXERCISE_MUSCLE_MAP[ex] || 'Otro',
-        secondary_muscles: EXERCISE_SECONDARY_MUSCLES[ex] || [],
+        muscle_group: muscle,
+        secondary_muscles: secondary,
         set_type: (get(row, 'set_type') || 'normal').toLowerCase(),
         weight_kg: w,
         reps,
@@ -1024,7 +444,7 @@
         if (maxOrm > 0) {
           const prev = historyMax[ex] || 0;
           if (maxOrm > prev) {
-            prs.push({ exercise: ex, muscle_group: EXERCISE_MUSCLE_MAP[ex] || 'Otro', new_orm: maxOrm, prev_best: prev });
+            prs.push({ exercise: ex, muscle_group: grouped[ex][0].muscle_group, new_orm: maxOrm, prev_best: prev });
             historyMax[ex] = maxOrm;
             for (const s of sess.sets) {
               if (s.exercise_title === ex && s.estimated_1rm === maxOrm) s.is_pr = true;
@@ -1054,8 +474,13 @@
       });
     }
 
+    const exerciseMuscleMap = { ...EXERCISE_MUSCLE_MAP };
+    const exerciseSecondaryMap = { ...EXERCISE_SECONDARY_MUSCLES };
+    for (const title of allExercises) {
+      [exerciseMuscleMap[title], exerciseSecondaryMap[title]] = exerciseMuscles(title);
+    }
     const balanceMap = {};
-    for (const ex of new Set([...Object.keys(EXERCISE_MUSCLE_MAP), ...allExercises])) {
+    for (const ex of Object.keys(exerciseMuscleMap)) {
       balanceMap[ex] = inferBiomechanics(ex);
     }
 
@@ -1112,10 +537,11 @@
     return {
       sessions,
       exercises: [...allExercises].sort(),
-      exercise_muscle_map: EXERCISE_MUSCLE_MAP,
-      exercise_secondary_map: EXERCISE_SECONDARY_MUSCLES,
+      exercise_muscle_map: exerciseMuscleMap,
+      exercise_secondary_map: exerciseSecondaryMap,
       exercise_balance_map: balanceMap,
       muscle_groups: ORDERED_MUSCLE_GROUPS,
+      muscle_rollup_map: MUSCLE_ROLLUP_MAP,
       routine_categories: ORDERED_ROUTINES,
       min_date: sessions.length ? sessions[0].date_day : '',
       max_date: sessions.length ? sessions[sessions.length - 1].date_day : '',
@@ -1124,5 +550,5 @@
     };
   }
 
-  window.HevyCore = { parseCsv, EXERCISE_MUSCLE_MAP, EXERCISE_SECONDARY_MUSCLES, ORDERED_MUSCLE_GROUPS, ORDERED_ROUTINES, DEFAULT_BODYWEIGHT_KG, inferBiomechanics, calcBalancedWeight, calc1rm };
+  window.HevyCore = { parseCsv, EXERCISE_MUSCLE_MAP, EXERCISE_SECONDARY_MUSCLES, ORDERED_MUSCLE_GROUPS, MUSCLE_ROLLUP_MAP, ORDERED_ROUTINES, DEFAULT_BODYWEIGHT_KG, inferBiomechanics, calcBalancedWeight, calc1rm };
 })();

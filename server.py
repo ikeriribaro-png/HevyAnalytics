@@ -20,6 +20,7 @@ from datetime import datetime
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 import urllib.parse
 import urllib.request
+import unicodedata
 
 # Support PyInstaller frozen bundle and standard python
 if getattr(sys, "frozen", False):
@@ -51,387 +52,43 @@ SPANISH_MONTHS = {
     "jan": 1, "apr": 4, "aug": 8, "dec": 12
 }
 
-EXERCISE_MUSCLE_MAP = {
-    # Pecho
-    "Bench Press (Barbell)": "Pecho",
-    "Bench Press (Dumbbell)": "Pecho",
-    "Bench Press (Smith Machine)": "Pecho",
-    "Bench Press (Cable)": "Pecho",
-    "Bench Press - Close Grip (Barbell)": "Pecho",
-    "Bench Press - Wide Grip (Barbell)": "Pecho",
-    "Butterfly (Pec Deck)": "Pecho",
-    "Cable Fly Crossovers": "Pecho",
-    "Chest Dip": "Pecho",
-    "Chest Dip (Assisted)": "Pecho",
-    "Chest Dip (Weighted)": "Pecho",
-    "Chest Fly (Band)": "Pecho",
-    "Chest Fly (Dumbbell)": "Pecho",
-    "Chest Fly (Machine)": "Pecho",
-    "Chest Press (Band)": "Pecho",
-    "Chest Press (Machine)": "Pecho",
-    "Decline Bench Press (Barbell)": "Pecho",
-    "Decline Bench Press (Dumbbell)": "Pecho",
-    "Decline Bench Press (Machine)": "Pecho",
-    "Decline Bench Press (Smith Machine)": "Pecho",
-    "Decline Chest Fly (Dumbbell)": "Pecho",
-    "Dips": "Pecho",
-    "Floor Press (Barbell)": "Pecho",
-    "Floor Press (Dumbbell)": "Pecho",
-    "Incline Bench Press (Barbell)": "Pecho",
-    "Incline Bench Press (Dumbbell)": "Pecho",
-    "Incline Bench Press (Smith Machine)": "Pecho",
-    "Incline Chest Fly (Dumbbell)": "Pecho",
-    "Incline Chest Press (Machine)": "Pecho",
-    "Incline Push Up": "Pecho",
-    "Iso-Lateral Chest Press (Machine)": "Pecho",
-    "Low Cable Fly Crossovers": "Pecho",
-    "Pullover (Dumbbell)": "Pecho",
-    "Push Up": "Pecho",
-    "Push Up (Weighted)": "Pecho",
-    "Seated Chest Flys (Cable)": "Pecho",
-    "Single Arm Cable Crossover": "Pecho",
+def load_exercise_catalog():
+    # A script asset allows the static dashboard to load the same data via file://.
+    with open(os.path.join(STATIC_DIR, "exercise-catalog.js"), encoding="utf-8") as source:
+        script = source.read().strip()
+    prefix = "window.HevyExerciseCatalog = "
+    if not script.startswith(prefix) or not script.endswith(";"):
+        raise ValueError("Formato del catálogo de Hevy inválido")
+    return json.loads(script[len(prefix):-1])
 
-    # Espalda
-    "Back Extension": "Espalda",
-    "Back Extension (Hyperextension)": "Espalda",
-    "Back Extension (Weighted Hyperextension)": "Espalda",
-    "Bent Over One Arm Row (Dumbbell)": "Espalda",
-    "Bent Over Row (Band)": "Espalda",
-    "Bent Over Row (Barbell)": "Espalda",
-    "Bent Over Row (Dumbbell)": "Espalda",
-    "Chest Supported Incline Row (Dumbbell)": "Espalda",
-    "Chest Supported Y Raise (Dumbbell)": "Espalda",
-    "Chin Up": "Espalda",
-    "Chin Up (Assisted)": "Espalda",
-    "Chin Up (Weighted)": "Espalda",
-    "Deadlift (Band)": "Espalda",
-    "Deadlift (Barbell)": "Espalda",
-    "Deadlift (Dumbbell)": "Espalda",
-    "Deadlift (Smith Machine)": "Espalda",
-    "Deadlift (Trap Bar)": "Espalda",
-    "Dumbbell Row": "Espalda",
-    "Good Morning (Barbell)": "Espalda",
-    "Inverted Row": "Espalda",
-    "Iso-Lateral High Row (Machine)": "Espalda",
-    "Iso-Lateral Low Row": "Espalda",
-    "Iso-Lateral Row (Machine)": "Espalda",
-    "Kneeling Pulldown (Band)": "Espalda",
-    "Lat Pulldown (Band)": "Espalda",
-    "Lat Pulldown (Cable)": "Espalda",
-    "Lat Pulldown (Machine)": "Espalda",
-    "Lat Pulldown - Close Grip (Cable)": "Espalda",
-    "Meadows Rows (Barbell)": "Espalda",
-    "Pendlay Row (Barbell)": "Espalda",
-    "Pull Up": "Espalda",
-    "Pull Up (Assisted)": "Espalda",
-    "Pull Up (Band)": "Espalda",
-    "Pull Up (Weighted)": "Espalda",
-    "Rack Pull": "Espalda",
-    "Renegade Row (Dumbbell)": "Espalda",
-    "Reverse Grip Lat Pulldown (Cable)": "Espalda",
-    "Rope Straight Arm Pulldown": "Espalda",
-    "Seated Cable Row - Bar Grip": "Espalda",
-    "Seated Cable Row - Bar Wide Grip": "Espalda",
-    "Seated Cable Row - V Grip (Cable)": "Espalda",
-    "Seated Row (Machine)": "Espalda",
-    "Shrug (Barbell)": "Espalda",
-    "Shrug (Dumbbell)": "Espalda",
-    "Shrug (Machine)": "Espalda",
-    "Shrug (Smith Machine)": "Espalda",
-    "Single Arm Cable Row": "Espalda",
-    "Single Arm Lat Pulldown": "Espalda",
-    "Straight Arm Lat Pulldown (Cable)": "Espalda",
-    "Sumo Deadlift (Barbell)": "Espalda",
-    "Superman": "Espalda",
-    "T Bar Row": "Espalda",
-    "Upright Row (Barbell)": "Espalda",
 
-    # Hombros
-    "Arnold Press (Dumbbell)": "Hombro",
-    "Band Pullaparts": "Hombro",
-    "Cable Shoulder Press": "Hombro",
-    "Face Pull": "Hombro",
-    "Front Raise (Band)": "Hombro",
-    "Front Raise (Barbell)": "Hombro",
-    "Front Raise (Cable)": "Hombro",
-    "Front Raise (Dumbbell)": "Hombro",
-    "Front Raise (Suspension)": "Hombro",
-    "Handstand Push Up": "Hombro",
-    "Lateral Raise (Band)": "Hombro",
-    "Lateral Raise (Cable)": "Hombro",
-    "Lateral Raise (Dumbbell)": "Hombro",
-    "Lateral Raise (Machine)": "Hombro",
-    "Military Press (Barbell)": "Hombro",
-    "Overhead Press (Barbell)": "Hombro",
-    "Overhead Press (Dumbbell)": "Hombro",
-    "Overhead Press (Smith Machine)": "Hombro",
-    "Pike Pushup": "Hombro",
-    "Push Press": "Hombro",
-    "Rear Delt Reverse Fly (Cable)": "Hombro",
-    "Rear Delt Reverse Fly (Dumbbell)": "Hombro",
-    "Rear Delt Reverse Fly (Machine)": "Hombro",
-    "Reverse Fly Single Arm (Cable)": "Hombro",
-    "Seated Overhead Press (Barbell)": "Hombro",
-    "Seated Overhead Press (Dumbbell)": "Hombro",
-    "Seated Shoulder Press (Machine)": "Hombro",
-    "Shoulder Press (Dumbbell)": "Hombro",
-    "Shoulder Press (Machine plates)": "Hombro",
-    "Single Arm Lateral Raise (Cable)": "Hombro",
-    "Upright Row (Cable)": "Hombro",
-    "Upright Row (Dumbbell)": "Hombro",
+def normalize_exercise_title(title):
+    title = unicodedata.normalize("NFKC", title).lower()
+    return " ".join(re.sub(r"[‐-―−]", "-", title).split())
 
-    # Piernas
-    "Box Jump": "Pierna",
-    "Box Squat (Barbell)": "Pierna",
-    "Bulgarian Split Squat": "Pierna",
-    "Calf Extension (Machine)": "Pierna",
-    "Calf Press (Machine)": "Pierna",
-    "Donkey Calf Raise": "Pierna",
-    "Front Squat (Barbell)": "Pierna",
-    "Glute Bridge": "Pierna",
-    "Glute Ham Raise": "Pierna",
-    "Glute Kickback (Machine)": "Pierna",
-    "Glute Kickback on Floor": "Pierna",
-    "Goblet Squat": "Pierna",
-    "Hack Squat": "Pierna",
-    "Hack Squat (Machine)": "Pierna",
-    "Hip Abduction (Machine)": "Pierna",
-    "Hip Adduction (Machine)": "Pierna",
-    "Hip Thrust": "Pierna",
-    "Hip Thrust (Barbell)": "Pierna",
-    "Hip Thrust (Machine)": "Pierna",
-    "Hip Thrust (Smith Machine)": "Pierna",
-    "Jump Squat": "Pierna",
-    "Leg Extension (Machine)": "Pierna",
-    "Leg Press (Machine)": "Pierna",
-    "Leg Press Horizontal (Machine)": "Pierna",
-    "Lunge": "Pierna",
-    "Lunge (Barbell)": "Pierna",
-    "Lunge (Dumbbell)": "Pierna",
-    "Lying Leg Curl (Machine)": "Pierna",
-    "Nordic Hamstrings Curls": "Pierna",
-    "Pause Squat (Barbell)": "Pierna",
-    "Pendulum Squat (Machine)": "Pierna",
-    "Pistol Squat": "Pierna",
-    "Reverse Lunge": "Pierna",
-    "Reverse Lunge (Barbell)": "Pierna",
-    "Reverse Lunge (Dumbbell)": "Pierna",
-    "Romanian Deadlift (Barbell)": "Pierna",
-    "Romanian Deadlift (Dumbbell)": "Pierna",
-    "Seated Calf Raise": "Pierna",
-    "Seated Leg Curl (Machine)": "Pierna",
-    "Single Leg Extensions": "Pierna",
-    "Single Leg Hip Thrust": "Pierna",
-    "Single Leg Press (Machine)": "Pierna",
-    "Single Leg Romanian Deadlift (Barbell)": "Pierna",
-    "Single Leg Romanian Deadlift (Dumbbell)": "Pierna",
-    "Sissy Squat (Weighted)": "Pierna",
-    "Squat (Band)": "Pierna",
-    "Squat (Barbell)": "Pierna",
-    "Squat (Bodyweight)": "Pierna",
-    "Squat (Dumbbell)": "Pierna",
-    "Squat (Machine)": "Pierna",
-    "Squat (Smith Machine)": "Pierna",
-    "Standing Calf Raise": "Pierna",
-    "Standing Calf Raise (Barbell)": "Pierna",
-    "Standing Calf Raise (Dumbbell)": "Pierna",
-    "Standing Calf Raise (Machine)": "Pierna",
-    "Standing Calf Raise (Smith)": "Pierna",
-    "Standing Leg Curls": "Pierna",
-    "Step Up": "Pierna",
-    "Stiff Leg Deadlift (Barbell)": "Pierna",
-    "Sumo Squat": "Pierna",
-    "Walking Lunge": "Pierna",
-    "Walking Lunge (Dumbbell)": "Pierna",
-    "Wall Sit": "Pierna",
-    "Zercher Squat": "Pierna",
 
-    # Bíceps
-    "21s Bicep Curl": "Bíceps",
-    "Bayesian": "Bíceps",
-    "Behind the Back Bicep Curl (Cable)": "Bíceps",
-    "Behind the Back Wrist Curl (Barbell)": "Bíceps",
-    "Bicep Curl (Barbell)": "Bíceps",
-    "Bicep Curl (Cable)": "Bíceps",
-    "Bicep Curl (Dumbbell)": "Bíceps",
-    "Bicep Curl (Machine)": "Bíceps",
-    "Bicep Curl (Suspension)": "Bíceps",
-    "Concentration Curl": "Bíceps",
-    "Cross Body Hammer Curl": "Bíceps",
-    "Curl Martillo Cable Unilateral": "Bíceps",
-    "Drag Curl": "Bíceps",
-    "EZ Bar Biceps Curl": "Bíceps",
-    "Hammer Curl (Band)": "Bíceps",
-    "Hammer Curl (Cable)": "Bíceps",
-    "Hammer Curl (Dumbbell)": "Bíceps",
-    "Overhead Curl (Cable)": "Bíceps",
-    "Plate Curl": "Bíceps",
-    "Preacher Curl (Barbell)": "Bíceps",
-    "Preacher Curl (Dumbbell)": "Bíceps",
-    "Preacher Curl (Machine)": "Bíceps",
-    "Reverse Curl (Barbell)": "Bíceps",
-    "Reverse Curl (Cable)": "Bíceps",
-    "Reverse Curl (Dumbbell)": "Bíceps",
-    "Seated Incline Curl (Dumbbell)": "Bíceps",
-    "Single Arm Curl (Cable)": "Bíceps",
-    "Spider Curl (Barbell)": "Bíceps",
-    "Spider Curl (Dumbbell)": "Bíceps",
-    "Wrist Curl (Barbell)": "Bíceps",
-    "Wrist Curl (Dumbbell)": "Bíceps",
-    "Zottman Curl (Dumbbell)": "Bíceps",
+CATALOG = load_exercise_catalog()
+MUSCLE_ROLLUP_MAP = {label: rollup for label, rollup in CATALOG["groups"].values()}
+ORDERED_MUSCLE_GROUPS = list(MUSCLE_ROLLUP_MAP)
+EXERCISE_MUSCLE_MAP = {}
+EXERCISE_SECONDARY_MUSCLES = {}
 
-    # Tríceps
-    "Bench Dip": "Tríceps",
-    "Diamond Push Up": "Tríceps",
-    "EZ Bar Skullcrusher": "Tríceps",
-    "Floor Triceps Dip": "Tríceps",
-    "Overhead Triceps Extension (Cable)": "Tríceps",
-    "Seated Dip Machine": "Tríceps",
-    "Seated Triceps Press": "Tríceps",
-    "Single Arm Triceps Pushdown (Cable)": "Tríceps",
-    "Skullcrusher (Barbell)": "Tríceps",
-    "Skullcrusher (Dumbbell)": "Tríceps",
-    "Triceps Dip": "Tríceps",
-    "Triceps Dip (Assisted)": "Tríceps",
-    "Triceps Dip (Weighted)": "Tríceps",
-    "Triceps Extension (Barbell)": "Tríceps",
-    "Triceps Extension (Cable)": "Tríceps",
-    "Triceps Extension (Dumbbell)": "Tríceps",
-    "Triceps Extension (Machine)": "Tríceps",
-    "Triceps Kickback (Cable)": "Tríceps",
-    "Triceps Kickback (Dumbbell)": "Tríceps",
-    "Triceps Pressdown": "Tríceps",
-    "Triceps Pushdown": "Tríceps",
-    "Triceps Rope Pushdown": "Tríceps",
-    "Tríceps Bastardo": "Tríceps",
-    "Tríceps Bastardo Alto Barra": "Tríceps",
-    "Tríceps En Abdominales": "Tríceps",
-    "Tríceps Lonamico": "Tríceps",
+templates = CATALOG["legacy"] | CATALOG["templates"]
+for alias, title in CATALOG["aliases"].items():
+    if alias not in CATALOG["templates"]:
+        templates[alias] = templates[title]
+for title, (primary, *secondary) in templates.items():
+    EXERCISE_MUSCLE_MAP[title] = CATALOG["groups"][primary][0]
+    EXERCISE_SECONDARY_MUSCLES[title] = [(CATALOG["groups"][group][0], 0.5) for group in secondary]
 
-    # Abdomen / Core
-    "Ab Wheel": "Abdomen",
-    "Bicycle Crunch": "Abdomen",
-    "Cable Crunch": "Abdomen",
-    "Cable Twist": "Abdomen",
-    "Crunch": "Abdomen",
-    "Crunch (Machine)": "Abdomen",
-    "Crunch (Weighted)": "Abdomen",
-    "Dead Bug": "Abdomen",
-    "Decline Crunch": "Abdomen",
-    "Decline Crunch (Weighted)": "Abdomen",
-    "Dragon Flag": "Abdomen",
-    "Dragonfly": "Abdomen",
-    "Hanging Knee Raise": "Abdomen",
-    "Hanging Leg Raise": "Abdomen",
-    "Hollow Rock": "Abdomen",
-    "Jackknife (Suspension)": "Abdomen",
-    "Knee Raise Parallel Bars": "Abdomen",
-    "Leg Raise Parallel Bars": "Abdomen",
-    "L-Sit Hold": "Abdomen",
-    "Lying Leg Raise": "Abdomen",
-    "Mountain Climber": "Abdomen",
-    "Oblique Crunch": "Abdomen",
-    "Plank": "Abdomen",
-    "Reverse Crunch": "Abdomen",
-    "Russian Twist (Bodyweight)": "Abdomen",
-    "Russian Twist (Weighted)": "Abdomen",
-    "Side Plank": "Abdomen",
-    "Sit Up": "Abdomen",
-    "Sit Up (Weighted)": "Abdomen",
-    "Toes to Bar": "Abdomen",
-    "Torso Rotation (Machine)": "Abdomen",
-    "V Up": "Abdomen",
-    "Woodchoppers": "Abdomen",
+EXERCISE_TITLES = {normalize_exercise_title(title): title for title in EXERCISE_MUSCLE_MAP}
 
-    # Cardio / Otro
-    "Aerobics": "Cardio / Otro",
-    "Air Bike": "Cardio / Otro",
-    "Battle Ropes": "Cardio / Otro",
-    "Burpee": "Cardio / Otro",
-    "Climbing": "Cardio / Otro",
-    "Cycling": "Cardio / Otro",
-    "Elliptical Trainer": "Cardio / Otro",
-    "Farmers Walk": "Cardio / Otro",
-    "HIIT": "Cardio / Otro",
-    "Hiking": "Cardio / Otro",
-    "Jump Rope": "Cardio / Otro",
-    "Jumping Jack": "Cardio / Otro",
-    "Kettlebell Swing": "Cardio / Otro",
-    "Rowing Machine": "Cardio / Otro",
-    "Running": "Cardio / Otro",
-    "Skiing": "Cardio / Otro",
-    "Sled Push": "Cardio / Otro",
-    "Spinning": "Cardio / Otro",
-    "Sprints": "Cardio / Otro",
-    "Stair Machine": "Cardio / Otro",
-    "Stretching": "Cardio / Otro",
-    "Swimming": "Cardio / Otro",
-    "Thruster (Barbell)": "Cardio / Otro",
-    "Treadmill": "Cardio / Otro",
-    "Walking": "Cardio / Otro",
-    "Yoga": "Cardio / Otro",
-    "atraco a maquina Al Fallo": "Cardio / Otro"
-}
 
-# Secondary/synergist muscles with fractional series weight (e.g. 0.5)
-EXERCISE_SECONDARY_MUSCLES = {
-    # Pecho multiarticulares -> Tríceps (0.5), Hombro anterior (0.5)
-    "Bench Press (Barbell)": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Bench Press - Close Grip (Barbell)": [("Tríceps", 0.75), ("Hombro", 0.25)],
-    "Chest Press (Machine)": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Incline Bench Press (Barbell)": [("Hombro", 0.5), ("Tríceps", 0.5)],
-    "Incline Bench Press (Dumbbell)": [("Hombro", 0.5), ("Tríceps", 0.5)],
+def exercise_muscles(title):
+    match = EXERCISE_TITLES.get(normalize_exercise_title(title))
+    return EXERCISE_MUSCLE_MAP.get(match, "Otro"), EXERCISE_SECONDARY_MUSCLES.get(match, [])
 
-    # Espalda multiarticulares -> Bíceps (0.5), Hombro posterior (0.25)
-    "Chest Supported Incline Row (Dumbbell)": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Chin Up": [("Bíceps", 0.5)],
-    "Chin Up (Weighted)": [("Bíceps", 0.5)],
-    "Deadlift (Barbell)": [("Pierna", 0.5)],
-    "Iso-Lateral Row (Machine)": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Lat Pulldown (Cable)": [("Bíceps", 0.5)],
-    "Lat Pulldown (Machine)": [("Bíceps", 0.5)],
-    "Pendlay Row (Barbell)": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Pull Up": [("Bíceps", 0.5)],
-    "Rack Pull": [("Pierna", 0.5)],
-    "Seated Cable Row - Bar Grip": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Seated Cable Row - Bar Wide Grip": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Single Arm Cable Row": [("Bíceps", 0.5), ("Hombro", 0.25)],
 
-    # Hombros multiarticulares -> Tríceps (0.5)
-    "Face Pull": [("Espalda", 0.5)],
-    "Overhead Press (Smith Machine)": [("Tríceps", 0.5)],
-    "Seated Shoulder Press (Machine)": [("Tríceps", 0.5)],
-    "Shoulder Press (Dumbbell)": [("Tríceps", 0.5)],
-    "Rear Delt Reverse Fly (Machine)": [("Espalda", 0.25)],
-    "Incline Chest Press (Machine)": [("Hombro", 0.5), ("Tríceps", 0.5)],
-    "Iso-Lateral Chest Press (Machine)": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Bench Press (Dumbbell)": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Bench Press (Smith Machine)": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Incline Bench Press (Smith Machine)": [("Hombro", 0.5), ("Tríceps", 0.5)],
-    "Decline Bench Press (Barbell)": [("Tríceps", 0.5), ("Hombro", 0.25)],
-    "Chest Dip": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Chest Dip (Weighted)": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Dips": [("Tríceps", 0.5), ("Hombro", 0.5)],
-    "Push Up": [("Tríceps", 0.5), ("Hombro", 0.25)],
-    "Bent Over Row (Barbell)": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Bent Over Row (Dumbbell)": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Dumbbell Row": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "T Bar Row": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Seated Row (Machine)": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Seated Cable Row - V Grip (Cable)": [("Bíceps", 0.5), ("Hombro", 0.25)],
-    "Pull Up (Weighted)": [("Bíceps", 0.5)],
-    "Lat Pulldown - Close Grip (Cable)": [("Bíceps", 0.5)],
-    "Overhead Press (Barbell)": [("Tríceps", 0.5)],
-    "Overhead Press (Dumbbell)": [("Tríceps", 0.5)],
-    "Military Press (Barbell)": [("Tríceps", 0.5)],
-    "Arnold Press (Dumbbell)": [("Tríceps", 0.5)],
-    "Romanian Deadlift (Barbell)": [("Espalda", 0.5)],
-    "Romanian Deadlift (Dumbbell)": [("Espalda", 0.5)],
-    "Sumo Deadlift (Barbell)": [("Pierna", 0.5)],
-    "Reverse Fly Single Arm (Cable)": [("Espalda", 0.25)],
-}
-
-ORDERED_MUSCLE_GROUPS = ["Pierna", "Espalda", "Pecho", "Bíceps", "Hombro", "Tríceps", "Abdomen", "Cardio / Otro"]
 ORDERED_ROUTINES = [
     "Push (Empuje)",
     "Pull (Tirón)",
@@ -584,7 +241,7 @@ def infer_biomechanics(exercise_title):
     return {"bw_ratio": 0.0, "bilateral": 2 if is_unil else 1, "mech_factor": 1.0, "is_assisted": False, "profile": "Estándar"}
 
 def calc_balanced_weight(weight_kg, reps, muscle_group, bio, bw_kg=DEFAULT_BODYWEIGHT_KG):
-    if reps <= 0 or muscle_group == "Cardio / Otro":
+    if reps <= 0 or muscle_group == "Cardio":
         return 0.0
     bw_ratio = float(bio.get("bw_ratio", 0.0) or 0.0)
     bilateral = float(bio.get("bilateral", 1.0) or 1.0)
@@ -607,6 +264,7 @@ CACHE = {
     "exercise_secondary_map": EXERCISE_SECONDARY_MUSCLES,
     "exercise_balance_map": EXERCISE_BALANCE_MAP,
     "muscle_groups": ORDERED_MUSCLE_GROUPS,
+    "muscle_rollup_map": MUSCLE_ROLLUP_MAP,
     "routine_categories": ORDERED_ROUTINES,
     "min_date": None,
     "max_date": None,
@@ -661,7 +319,7 @@ def detect_routine_category(title, sets):
     vol_by_muscle = {}
     sets_by_muscle = {}
     for s in sets:
-        m = EXERCISE_MUSCLE_MAP.get(s["exercise_title"], "Otro")
+        m = MUSCLE_ROLLUP_MAP.get(s["muscle_group"], s["muscle_group"])
         vol_by_muscle[m] = vol_by_muscle.get(m, 0.0) + s["volume_kg"]
         sets_by_muscle[m] = sets_by_muscle.get(m, 0) + 1
 
@@ -814,8 +472,7 @@ def parse_workout_csv(filepath, *, validate_export=False):
 
             orm = calc_1rm(w_kg, reps)
             set_vol = round(w_kg * reps, 1)
-            muscle = EXERCISE_MUSCLE_MAP.get(ex_title, "Otro")
-            secondary = EXERCISE_SECONDARY_MUSCLES.get(ex_title, [])
+            muscle, secondary = exercise_muscles(ex_title)
 
             set_obj = {
                 "set_index": int(row.get("set_index") or len(workouts_map[session_key]["sets"])),
@@ -891,7 +548,7 @@ def parse_workout_csv(filepath, *, validate_export=False):
             if max_orm > 0:
                 prev_best = exercise_history_max.get(ex, 0.0)
                 if max_orm > prev_best:
-                    m = EXERCISE_MUSCLE_MAP.get(ex, "Otro")
+                    m = grouped_exercises[ex][0]["muscle_group"]
                     sess_prs.append({
                         "exercise": ex,
                         "muscle_group": m,
@@ -923,7 +580,11 @@ def parse_workout_csv(filepath, *, validate_export=False):
         sess["total_reps"] = sum(s["reps"] for s in sess["sets"])
         sess["grouped_exercises"] = grouped_exercises
 
-    exercise_balance_map = {ex: infer_biomechanics(ex) for ex in EXERCISE_MUSCLE_MAP.keys() | all_exercises}
+    exercise_muscle_map = EXERCISE_MUSCLE_MAP.copy()
+    exercise_secondary_map = EXERCISE_SECONDARY_MUSCLES.copy()
+    for title in all_exercises:
+        exercise_muscle_map[title], exercise_secondary_map[title] = exercise_muscles(title)
+    exercise_balance_map = {ex: infer_biomechanics(ex) for ex in exercise_muscle_map}
 
     # Second pass: compute biomechanically balanced metrics (equivalent kg)
     for sess in sorted_sessions:
@@ -995,6 +656,8 @@ def parse_workout_csv(filepath, *, validate_export=False):
         "sessions": sorted_sessions,
         "exercises": sorted(all_exercises),
         "exercise_balance_map": exercise_balance_map,
+        "exercise_muscle_map": exercise_muscle_map,
+        "exercise_secondary_map": exercise_secondary_map,
         "total_rows": total_rows,
         "min_date": sorted_sessions[0]["date_day"] if sorted_sessions else "",
         "max_date": sorted_sessions[-1]["date_day"] if sorted_sessions else "",
@@ -1052,6 +715,7 @@ class DashboardHandler(SimpleHTTPRequestHandler):
                 "exercise_secondary_map": CACHE["exercise_secondary_map"],
                 "exercise_balance_map": CACHE["exercise_balance_map"],
                 "muscle_groups": CACHE["muscle_groups"],
+                "muscle_rollup_map": CACHE["muscle_rollup_map"],
                 "routine_categories": CACHE["routine_categories"],
                 "min_date": CACHE["min_date"],
                 "max_date": CACHE["max_date"],

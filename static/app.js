@@ -6,6 +6,7 @@
 let allSessions = [];
 let allExercises = [];
 let muscleGroups = [];
+let muscleRollupMap = {};
 let routineCategories = [];
 let exerciseMuscleMap = {};
 let exerciseSecondaryMap = {};
@@ -47,6 +48,10 @@ const MUSCLE_COLORS = {
   "Abdomen": { bg: "#eab308", border: "#facc15", text: "text-yellow-400", light: "rgba(234, 179, 8, 0.15)" },
   "Cardio / Otro": { bg: "#64748b", border: "#94a3b8", text: "text-slate-400", light: "rgba(100, 116, 139, 0.15)" }
 };
+
+function muscleColor(group) {
+  return MUSCLE_COLORS[group] || MUSCLE_COLORS[muscleRollupMap[group]] || MUSCLE_COLORS['Cardio / Otro'];
+}
 
 const ROUTINE_COLORS = {
   "Push (Empuje)": { bg: "#ef4444", border: "#f87171", text: "text-red-400", light: "rgba(239, 68, 68, 0.15)" },
@@ -457,6 +462,7 @@ async function fetchData() {
     allSessions = data.sessions || [];
     allExercises = data.exercises || [];
     muscleGroups = data.muscle_groups || [];
+    muscleRollupMap = data.muscle_rollup_map || {};
     routineCategories = data.routine_categories || [];
     exerciseMuscleMap = data.exercise_muscle_map || {};
     exerciseSecondaryMap = data.exercise_secondary_map || {};
@@ -651,7 +657,7 @@ function sessionMatchesFilter(s) {
     if (useFractionalSets) {
       return s.muscle_sets_fractional && s.muscle_sets_fractional[currentFilterValue] > 0;
     }
-    return s.muscle_volumes && s.muscle_volumes[currentFilterValue] > 0;
+    return s.muscle_sets_direct?.[currentFilterValue] > 0;
   } else if (currentFilterType === 'routine' && currentFilterValue !== 'ALL') {
     return s.routine_category === currentFilterValue;
   } else if (currentFilterType === 'exercise' && currentFilterValue !== 'ALL') {
@@ -1023,8 +1029,8 @@ function renderChart() {
   let primaryBg = 'rgba(59, 130, 246, 0.15)';
   let primaryBorder = '#60a5fa';
 
-  if (currentFilterType === 'muscle' && MUSCLE_COLORS[currentFilterValue]) {
-    const c = MUSCLE_COLORS[currentFilterValue];
+  if (currentFilterType === 'muscle' && currentFilterValue !== 'ALL') {
+    const c = muscleColor(currentFilterValue);
     primaryColor = c.bg;
     primaryBg = c.light;
     primaryBorder = c.border;
@@ -1240,7 +1246,9 @@ function renderBreakdownSection() {
   const isBal = statsMode === 'balanced';
   const volUnit = isBal ? 'kg eq.' : 'kg';
   const categories = isMuscle ? muscleGroups : routineCategories;
-  const colorMap = isMuscle ? MUSCLE_COLORS : ROUTINE_COLORS;
+  const colorMap = isMuscle
+    ? Object.fromEntries(categories.map(group => [group, muscleColor(group)]))
+    : ROUTINE_COLORS;
 
   const stats = {};
   categories.forEach(c => {
@@ -1680,7 +1688,7 @@ function showSessionDetail(s, index) {
       ? ((s.balanced_exercise_max_weight && s.balanced_exercise_max_weight[exName]) || 0)
       : ((s.exercise_max_weight && s.exercise_max_weight[exName]) || 0);
     const muscle = exerciseMuscleMap[exName] || 'Otro';
-    const mColor = MUSCLE_COLORS[muscle] || { text: 'text-slate-400', light: 'rgba(100, 116, 139, 0.15)' };
+    const mColor = muscleColor(muscle);
     const secondaries = exerciseSecondaryMap[exName] || [];
     
     const prInfo = s.prs_achieved && s.prs_achieved.find(p => p.exercise === exName);
@@ -1837,8 +1845,9 @@ function renderMuscleRadarCharts() {
 
   const axes = ['Pecho', 'Espalda', 'Pierna', 'Brazos', 'Hombro', 'Abdomen'];
   const mapMuscleToAxis = (m) => {
-    if (m === 'Bíceps' || m === 'Tríceps') return 'Brazos';
-    if (axes.includes(m)) return m;
+    const region = muscleRollupMap[m] || m;
+    if (region === 'Bíceps' || region === 'Tríceps') return 'Brazos';
+    if (axes.includes(region)) return region;
     return null;
   };
 
@@ -1851,18 +1860,17 @@ function renderMuscleRadarCharts() {
         if (st.set_type === 'warmup') return;
         const stVol = (isBal ? st.balanced_volume : st.volume_kg) || 0;
         const primaryAxis = mapMuscleToAxis(st.muscle_group);
-        if (primaryAxis) {
-          reps[primaryAxis] += st.reps || 0;
-          vol[primaryAxis] += stVol;
-        }
+        const axisWeights = new Map();
+        if (primaryAxis) axisWeights.set(primaryAxis, 1);
         if (useFractionalSets && st.secondary_muscles) {
           st.secondary_muscles.forEach(([mSec, w]) => {
             const secAxis = mapMuscleToAxis(mSec);
-            if (secAxis) {
-              reps[secAxis] += (st.reps || 0) * w;
-              vol[secAxis] += stVol * w;
-            }
+            if (secAxis) axisWeights.set(secAxis, Math.max(w, axisWeights.get(secAxis) || 0));
           });
+        }
+        for (const [axis, weight] of axisWeights) {
+          reps[axis] += (st.reps || 0) * weight;
+          vol[axis] += stVol * weight;
         }
       });
     });
@@ -2211,7 +2219,7 @@ function calcBalancedWeightLocal(weightKg, reps, muscleGroup, bio, bwKg) {
   if (window.HevyCore && typeof window.HevyCore.calcBalancedWeight === 'function') {
     return window.HevyCore.calcBalancedWeight(weightKg, reps, muscleGroup, bio, bwKg);
   }
-  if (reps <= 0 || muscleGroup === 'Cardio / Otro') return 0;
+  if (reps <= 0 || muscleGroup === 'Cardio') return 0;
   const bwRatio = Number(bio && bio.bw_ratio) || 0;
   const bilateral = Number(bio && bio.bilateral) || 1;
   const mech = Number(bio && bio.mech_factor) || 1;

@@ -22,9 +22,32 @@ function runScript(path, context) {
 }
 
 const browser = vm.createContext({ window: {} });
+runScript('static/exercise-catalog.js', browser);
 runScript('hevy-core.js', browser);
 const parseCsv = browser.window.HevyCore.parseCsv;
 const client = JSON.parse(JSON.stringify(parseCsv(csv)));
+
+const catalog = browser.window.HevyExerciseCatalog;
+const catalogCsv = [
+  csv.split('\n')[0],
+  ...Object.keys(catalog.templates).map((title, index) =>
+    `Catálogo,"28 dic 2026, 18:00","${title.replaceAll('"', '""')}",${index},30,10`),
+  'Catálogo,"28 dic 2026, 18:00",front  squat (barbell),500,30,10',
+  'Catálogo,"28 dic 2026, 18:00",Ejercicio sintético desconocido,501,30,10',
+].join('\n') + '\n';
+const catalogClient = JSON.parse(JSON.stringify(parseCsv(catalogCsv)));
+const catalogSets = catalogClient.sessions[0].sets;
+assert.ok(Object.keys(catalog.templates).length >= 450);
+for (const set of catalogSets) {
+  const [primary, ...secondary] = catalog.templates[set.exercise_title] || [];
+  if (!primary) continue;
+  assert.equal(set.muscle_group, catalog.groups[primary][0], set.exercise_title);
+  assert.deepEqual(set.secondary_muscles, secondary.map(group => [catalog.groups[group][0], 0.5]));
+}
+assert.equal(catalogClient.exercise_muscle_map['front  squat (barbell)'], 'Cuádriceps');
+assert.equal(catalogClient.exercise_muscle_map['Ejercicio sintético desconocido'], 'Otro');
+assert.equal(catalogClient.exercise_muscle_map['Bench Press - Close Grip (Barbell)'], 'Tríceps');
+assert.equal(catalogClient.exercise_muscle_map['Running'], 'Cardio');
 
 const invalidDates = 'Inválido,"31 feb 2027, 18:00",Bench Press (Barbell),0,40,8\n'
   + 'Sin fecha,,Bench Press (Barbell),0,40,8\n';
@@ -36,6 +59,7 @@ assert.throws(() => parseCsv('columna\nvalor'), /faltan las columnas/);
 
 const temporary = mkdtempSync(join(tmpdir(), 'hevy-parity-'));
 let server;
+let catalogServer;
 try {
   const fixture = join(temporary, 'synthetic.csv');
   writeFileSync(fixture, csv);
@@ -45,9 +69,25 @@ success, message = server.load_and_parse_csv(sys.argv[1])
 assert success, message
 print(json.dumps(server.CACHE))
 `, fixture], { cwd: root, encoding: 'utf8' }));
+  writeFileSync(fixture, catalogCsv);
+  catalogServer = JSON.parse(execFileSync('python3', ['-B', '-c', `
+import json, sys, server
+data = server.parse_workout_csv(sys.argv[1], validate_export=True)
+print(json.dumps({
+    "sets": data["sessions"][0]["sets"],
+    "exercise_muscle_map": data["exercise_muscle_map"],
+    "exercise_secondary_map": data["exercise_secondary_map"],
+}))
+`, fixture], { cwd: root, encoding: 'utf8' }));
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
+const classifySets = sets => sets.map(({ exercise_title, muscle_group, secondary_muscles }) => ({
+  exercise_title, muscle_group, secondary_muscles,
+}));
+assert.deepEqual(classifySets(catalogServer.sets), classifySets(catalogSets));
+assert.deepEqual(catalogServer.exercise_muscle_map, catalogClient.exercise_muscle_map);
+assert.deepEqual(catalogServer.exercise_secondary_map, catalogClient.exercise_secondary_map);
 
 const metrics = ({ sessions }) => sessions.map(session => ({
   day: session.date_day,

@@ -35,7 +35,7 @@ Branch: `main` / `(root)` → Save*. En un minuto estará en `https://<usuario>.
 ## Notas
 
 - Las fechas del export se interpretan con meses en español e inglés (`25 nov 2026, 16:57` / `25 Nov 2026, 16:57`). Para otros idiomas, añade los meses en `MONTHS` de `hevy-core.js`.
-- Cada ejercicio se asigna a un grupo muscular en `EXERCISE_MUSCLE_MAP` (`hevy-core.js`). Añade los tuyos ahí; los que no estén aparecen como "Otro".
+- Ambas versiones del panel usan `static/exercise-catalog.js` para reconocer 450 plantillas de Hevy y sus grupos musculares principales y secundarios. El catálogo incluye nombres alternativos de exportaciones anteriores. Los nombres desconocidos aparecen como «Otro». [Biblioteca de ejercicios de Hevy](https://www.hevyapp.com/features/exercise-library)
 - La interfaz está en español.
 
 ## Estructura
