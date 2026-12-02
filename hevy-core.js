@@ -3,7 +3,7 @@
  * Nothing is uploaded anywhere. Exposes window.HevyCore.parseCsv(text).
  */
 (function () {
-  const { groups, legacy, aliases, templates } = window.HevyExerciseCatalog;
+  const { groups, legacy, aliases, templates, spanishAliases, csvColumnAliases } = window.HevyExerciseCatalog;
   const MUSCLE_ROLLUP_MAP = Object.fromEntries(Object.values(groups));
   const ORDERED_MUSCLE_GROUPS = Object.keys(MUSCLE_ROLLUP_MAP);
   const EXERCISE_MUSCLE_MAP = Object.create(null);
@@ -23,6 +23,11 @@
   }
 
   const EXERCISE_TITLES = new Map(Object.keys(EXERCISE_MUSCLE_MAP).map(title => [normalizeExerciseTitle(title), title]));
+
+  const localizedKey = (text) => normalizeExerciseTitle(text).normalize('NFD').replace(/\p{M}/gu, '');
+  const localizedExercises = new Map(Object.entries(spanishAliases).map(([name, title]) => [localizedKey(name), title]));
+  const canonicalExerciseTitle = (title) => EXERCISE_TITLES.has(normalizeExerciseTitle(title))
+    ? title : localizedExercises.get(localizedKey(title)) ?? title;
 
   function exerciseMuscles(title) {
     const match = EXERCISE_TITLES.get(normalizeExerciseTitle(title));
@@ -209,7 +214,7 @@
   const pad = (n) => String(n).padStart(2, '0');
 
   // ---- RFC 4180 CSV parser (quotes, escaped quotes, newlines inside fields) ----
-  function parseCsvRows(text) {
+  function parseCsvRows(text, delimiter) {
     if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
     const rows = [];
     let row = [], field = '', inQuotes = false;
@@ -221,7 +226,7 @@
           else inQuotes = false;
         } else field += c;
       } else if (c === '"') inQuotes = true;
-      else if (c === ',') { row.push(field); field = ''; }
+      else if (c === delimiter) { row.push(field); field = ''; }
       else if (c === '\n' || c === '\r') {
         if (c === '\r' && text[i + 1] === '\n') i++;
         row.push(field); field = '';
@@ -236,7 +241,7 @@
 
   function parseHevyDate(str) {
     if (!str) return null;
-    const m = str.trim().toLowerCase().match(/(\d+)\s+([a-z]+)\.?\s+(\d{4})(?:,\s+(\d{1,2}):(\d{2}))?/);
+    const m = str.trim().toLowerCase().match(/(\d+)\s+(?:de\s+)?([a-z]+)\.?(?:\s+de)?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/);
     if (!m) return null;
     const [, day, mon, year, hr, mn] = m;
     const key = MONTHS[mon.slice(0, 4)] ? mon.slice(0, 4) : mon.slice(0, 3);
@@ -346,9 +351,14 @@
   const add = (obj, key, val, n = 1) => { obj[key] = round((obj[key] || 0) + val, n); };
 
   function parseCsv(text) {
-    const table = parseCsvRows(text);
+    const delimiter = text.split(/[\r\n]/, 1)[0].includes(';') ? ';' : ',';
+    const table = parseCsvRows(text, delimiter);
     if (!table.length) throw new Error('El archivo está vacío');
-    const header = table[0].map((h) => h.trim());
+    const header = table[0].map((h) => {
+      const key = localizedKey(h);
+      const label = key.replace(/_/g, ' ');
+      return Object.hasOwn(csvColumnAliases, label) ? csvColumnAliases[label] : key;
+    });
     if (!header.includes('start_time') || !header.includes('exercise_title')) {
       throw new Error('No parece un export de Hevy: faltan las columnas start_time / exercise_title');
     }
@@ -391,9 +401,9 @@
       }
       const sess = workouts.get(key);
 
-      const w = parseFloat(get(row, 'weight_kg')) || 0;
-      const reps = Math.trunc(parseFloat(get(row, 'reps')) || 0);
-      const ex = get(row, 'exercise_title') || 'Sin ejercicio';
+      const w = parseFloat(get(row, 'weight_kg').replace(',', '.')) || 0;
+      const reps = Math.trunc(parseFloat(get(row, 'reps').replace(',', '.')) || 0);
+      const ex = canonicalExerciseTitle(get(row, 'exercise_title') || 'Sin ejercicio');
       const [muscle, secondary] = exerciseMuscles(ex);
 
       sess.sets.push({

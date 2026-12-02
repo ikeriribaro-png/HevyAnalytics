@@ -84,6 +84,25 @@ for title, (primary, *secondary) in templates.items():
 EXERCISE_TITLES = {normalize_exercise_title(title): title for title in EXERCISE_MUSCLE_MAP}
 
 
+def localized_key(text):
+    normalized = unicodedata.normalize("NFD", normalize_exercise_title(text))
+    return "".join(char for char in normalized if not unicodedata.category(char).startswith("M"))
+
+
+LOCALIZED_EXERCISES = {localized_key(name): title for name, title in CATALOG["spanishAliases"].items()}
+
+
+def canonical_exercise_title(title):
+    if normalize_exercise_title(title) in EXERCISE_TITLES:
+        return title
+    return LOCALIZED_EXERCISES.get(localized_key(title), title)
+
+
+def canonical_csv_column(name):
+    key = localized_key(name)
+    return CATALOG["csvColumnAliases"].get(key.replace("_", " "), key)
+
+
 def exercise_muscles(title):
     match = EXERCISE_TITLES.get(normalize_exercise_title(title))
     return EXERCISE_MUSCLE_MAP.get(match, "Otro"), EXERCISE_SECONDARY_MUSCLES.get(match, [])
@@ -276,7 +295,7 @@ def parse_hevy_date(date_str):
     if not date_str:
         return None
     cleaned = date_str.strip().lower()
-    m = re.match(r"(\d+)\s+([a-z]+)\.?\s+(\d{4})(?:,\s+(\d{1,2}):(\d{2}))?", cleaned)
+    m = re.match(r"(\d+)\s+(?:de\s+)?([a-z]+)\.?(?:\s+de)?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?", cleaned)
     if not m:
         return None
     day, mon_str, year, hr, mn = m.groups()
@@ -407,7 +426,10 @@ def parse_workout_csv(filepath, *, validate_export=False):
 
     encoding_errors = "strict" if validate_export else "replace"
     with open(filepath, mode="r", encoding="utf-8-sig", errors=encoding_errors, newline="") as f:
-        reader = csv.DictReader(f, strict=validate_export)
+        delimiter = ";" if ";" in f.readline() else ","
+        f.seek(0)
+        reader = csv.DictReader(f, delimiter=delimiter, strict=validate_export)
+        reader.fieldnames = [canonical_csv_column(name) for name in reader.fieldnames or []]
         required_columns = {"start_time", "exercise_title"}
         if validate_export and not required_columns.issubset(reader.fieldnames or []):
             raise ValueError("faltan columnas de la exportación de Hevy")
@@ -422,6 +444,7 @@ def parse_workout_csv(filepath, *, validate_export=False):
                 or None in row or None in row.values()
             ):
                 raise ValueError(f"fila {reader.line_num} incompleta o con columnas de sobra")
+            ex_title = canonical_exercise_title(ex_title)
             if not start_str:
                 continue
 
@@ -451,7 +474,7 @@ def parse_workout_csv(filepath, *, validate_export=False):
                 }
 
             try:
-                w_kg = float(row.get("weight_kg") or 0)
+                w_kg = float((row.get("weight_kg") or "0").replace(",", "."))
             except ValueError:
                 if validate_export:
                     raise ValueError(f"peso inválido en la fila {reader.line_num}") from None
@@ -460,7 +483,7 @@ def parse_workout_csv(filepath, *, validate_export=False):
                 raise ValueError(f"peso inválido en la fila {reader.line_num}")
 
             try:
-                reps = int(float(row.get("reps") or 0))
+                reps = int(float((row.get("reps") or "0").replace(",", ".")))
             except (ValueError, OverflowError):
                 if validate_export:
                     raise ValueError(f"repeticiones inválidas en la fila {reader.line_num}") from None

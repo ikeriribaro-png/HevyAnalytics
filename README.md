@@ -36,6 +36,7 @@ Branch: `main` / `(root)` → Save*. En un minuto estará en `https://<usuario>.
 
 - Las fechas del export se interpretan con meses en español e inglés (`25 nov 2026, 16:57` / `25 Nov 2026, 16:57`). Para otros idiomas, añade los meses en `MONTHS` de `hevy-core.js`.
 - Ambas versiones del panel usan `static/exercise-catalog.js` para reconocer 450 plantillas de Hevy y sus grupos musculares principales y secundarios. El catálogo incluye nombres alternativos de exportaciones anteriores. Los nombres desconocidos aparecen como «Otro». [Biblioteca de ejercicios de Hevy](https://www.hevyapp.com/features/exercise-library)
+- Los nombres en español reconocidos se agrupan con sus equivalentes en inglés para compartir historial y récords. Los CSV también admiten cabeceras habituales en español, punto y coma como separador y coma decimal.
 - La interfaz está en español.
 
 ## Estructura
