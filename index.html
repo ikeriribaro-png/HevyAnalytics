@@ -415,9 +415,9 @@
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" id="btnExportChartData" disabled
+          <button type="button" id="btnExportChartData" title="Descargar un ZIP con la imagen PNG y los datos CSV" disabled
             class="inline-flex items-center gap-2 rounded-lg border border-[#32323a] bg-[#1a1a1f] px-3 py-2 text-xs font-medium text-zinc-200 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-50">
-            <i class="fa-solid fa-file-csv" aria-hidden="true"></i> Exportar CSV
+            <i class="fa-solid fa-file-zipper" aria-hidden="true"></i> Exportar gráfica y datos
           </button>
           <span id="selectedSessionTag" class="hidden text-xs px-2.5 py-1 rounded-lg bg-[#1a1a1f] text-zinc-200 border border-[#32323a] flex items-center gap-1.5 font-medium">
             <i class="fa-solid fa-circle-check text-[#2563eb] text-[11px]"></i> <span id="selectedSessionTagName"></span>
@@ -735,9 +735,9 @@
     </div>
   </div>
 
-  <script src="static/exercise-catalog.js"></script>
+  <script src="static/exercise-catalog.js?v=exercise-aliases-2"></script>
   <script src="hevy-core.js"></script>
-  <script src="chart-export.js?v=chart-csv-1"></script>
-  <script src="app.js?v=chart-csv-1"></script>
+  <script src="chart-export.js?v=chart-zip-1"></script>
+  <script src="app.js?v=chart-zip-1"></script>
 </body>
 </html>

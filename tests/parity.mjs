@@ -28,10 +28,21 @@ const parseCsv = browser.window.HevyCore.parseCsv;
 const client = JSON.parse(JSON.stringify(parseCsv(csv)));
 
 const catalog = browser.window.HevyExerciseCatalog;
+const newAliases = [
+  ['Extensiones a Una Pierna', 'Single Leg Extensions'],
+  ['Peso Muerto Rumano (Máquina Smith)', 'Romanian Deadlift (Smith Machine)'],
+  ['Remo Sentado con Agarre en V (Cable)', 'Seated Cable Row - V Grip (Cable)'],
+  ['Elevación Lateral Sentado (Mancuerna)', 'Seated Lateral Raise (Dumbbell)'],
+  ['Curls de Piernas de Pie', 'Standing Leg Curls'],
+  ['Remo en T con Apoyo de Pecho', 'Chest Supported T Bar Row'],
+];
 const catalogCsv = [
   csv.split('\n')[0],
   ...Object.keys(catalog.templates).map((title, index) =>
     `Catálogo,"28 dic 2026, 18:00","${title.replaceAll('"', '""')}",${index},30,10`),
+  ...newAliases.map(([es], index) => `Catálogo,"28 dic 2026, 18:00","${es}",${700 + index},30,10`),
+  ...['Romanian Deadlift (Barbell)', 'Seated Cable Row - Bar Wide Grip']
+    .map((name, index) => `Catálogo,"28 dic 2026, 18:00","${name}",${800 + index},30,10`),
   'Catálogo,"28 dic 2026, 18:00",front  squat (barbell),500,30,10',
   'Catálogo,"28 dic 2026, 18:00",Ejercicio sintético desconocido,501,30,10',
 ].join('\n') + '\n';
@@ -44,6 +55,12 @@ for (const set of catalogSets) {
   assert.equal(set.muscle_group, catalog.groups[primary][0], set.exercise_title);
   assert.deepEqual(set.secondary_muscles, secondary.map(group => [catalog.groups[group][0], 0.5]));
 }
+for (const [es, en] of newAliases) {
+  assert.equal(catalogSets.filter(set => set.exercise_title === en).length, 2, es);
+  assert.ok(!catalogSets.some(set => set.exercise_title === es), es);
+}
+assert.ok(catalogSets.some(set => set.exercise_title === 'Romanian Deadlift (Barbell)'));
+assert.ok(catalogSets.some(set => set.exercise_title === 'Seated Cable Row - Bar Wide Grip'));
 assert.equal(catalogClient.exercise_muscle_map['front  squat (barbell)'], 'Cuádriceps');
 assert.equal(catalogClient.exercise_muscle_map['Ejercicio sintético desconocido'], 'Otro');
 assert.equal(catalogClient.exercise_muscle_map['Bench Press - Close Grip (Barbell)'], 'Tríceps');

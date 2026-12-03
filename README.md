@@ -15,7 +15,7 @@ Todo se calcula **en tu navegador**. El CSV no se sube a ningún servidor y no h
 1. En la app de Hevy: *Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos*.
 2. Abre la web y pulsa **Importar CSV**. Si el navegador integrado de Instagram no abre el selector, usa **Abrir en el navegador** desde su menú o copia el enlace desde el aviso de la página.
 
-En la gráfica principal, pulsa **Exportar CSV** para descargar solo los puntos mostrados, con la métrica, su unidad y los filtros activos. Funciona tanto con la vista general como con filtros de ejercicio, músculo o rutina y con cualquier agrupación. Puedes adjuntar el archivo a una IA o abrirlo en Excel con **Datos → Desde texto/CSV** (delimitador: coma). No incluye notas ni el historial original.
+En la gráfica principal, pulsa **Exportar gráfica y datos** para descargar un ZIP con una imagen PNG de la gráfica y un CSV de los puntos mostrados, con la métrica, su unidad y los filtros activos. Funciona tanto con la vista general como con filtros de ejercicio, músculo o rutina y con cualquier agrupación. Puedes adjuntar el archivo a una IA o abrirlo en Excel con **Datos → Desde texto/CSV** (delimitador: coma). No incluye notas ni el historial original.
 
 Los datos no se guardan: si recargas la página, hay que volver a subir el CSV.
 

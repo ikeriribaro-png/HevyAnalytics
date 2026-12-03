@@ -40,3 +40,25 @@ test('escapes commas, quotes and spreadsheet formulas in a selected name', () =>
   assert.ok(csv.includes(`"'  =SUM(1,2) ""Test"""`));
   assert.doesNotMatch(filename(view), /[ =,"()]/);
 });
+
+test('packs the PNG and filtered CSV together as a readable ZIP', async () => {
+  const { buildBundle } = require('../chart-export.js');
+  const { spawnSync } = require('node:child_process');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jf5cAAAAASUVORK5CYII=', 'base64');
+  const view = { ...general, filterValue: 'Press de Banca (Barra)' };
+  const points = [{ label: '2 mar', value: 95, sessions: [{}], lastSession: { date_day: '2026-03-02' } }];
+  const bundle = buildBundle(points, view, png);
+  const base = bundle.filename.replace(/\.zip$/, '');
+  assert.equal(bundle.filename, 'hevy-grafica-volume-press-de-banca-barra-session.zip');
+  assert.equal(bundle.blob.type, 'application/zip');
+  const check = spawnSync('python3', ['-c', `import io, sys, zipfile
+base=sys.argv[1]
+with zipfile.ZipFile(io.BytesIO(sys.stdin.buffer.read())) as archive:
+    assert archive.namelist()==[base+'.png',base+'.csv']
+    assert archive.testzip() is None
+    assert archive.read(base+'.png').startswith(b'\\x89PNG\\r\\n\\x1a\\n')
+    sys.stdout.buffer.write(archive.read(base+'.csv'))
+`, base], { input: Buffer.from(await bundle.blob.arrayBuffer()) });
+  assert.equal(check.status, 0, check.stderr.toString());
+  assert.equal(check.stdout.toString('utf8'), buildCsv(points, view));
+});
