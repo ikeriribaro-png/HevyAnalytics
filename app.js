@@ -461,19 +461,61 @@ function showToast(message, isError = false) {
   }, isError ? 2800 : 2000);
 }
 
-let importReveals = [];
+let importMotion = [];
+let importPanelObserver;
 
-function revealImportedLabels(dashboard) {
-  importReveals.forEach(animation => animation.cancel());
-  importReveals = [];
-  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+function preparePanelReveals(dashboard, motionPreference) {
+  importPanelObserver?.disconnect();
+  importPanelObserver = null;
+  const panels = dashboard.querySelectorAll('[data-panel-reveal]');
+  panels.forEach(panel => panel.removeAttribute('data-panel-pending'));
+  if (motionPreference.matches || typeof IntersectionObserver !== 'function' ||
+      typeof Element.prototype.animate !== 'function') return;
+
+  const observer = new IntersectionObserver(entries => {
+    if (importPanelObserver !== observer) return;
+    let visibleIndex = 0;
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      const hadFocus = target.matches(':focus-within');
+      target.removeAttribute('data-panel-pending');
+      if (motionPreference.matches || hadFocus) continue;
+      importMotion.push(target.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 480, delay: Math.min(visibleIndex++, 3) * 55, easing: 'ease-out', fill: 'backwards' }
+      ));
+    }
+  }, { rootMargin: '0px 0px -24px 0px' });
+  importPanelObserver = observer;
+  for (const panel of panels) {
+    panel.setAttribute('data-panel-pending', '');
+    observer.observe(panel);
+  }
+}
+
+function animateImportedDashboard(dashboard) {
+  importMotion.forEach(animation => animation.cancel());
+  importMotion = [];
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  preparePanelReveals(dashboard, motionPreference);
+  if (motionPreference.matches) return;
 
   for (const label of dashboard.querySelectorAll('[data-import-reveal]')) {
     if (typeof label.animate !== 'function') continue;
     const step = Number(label.dataset.importReveal);
-    importReveals.push(label.animate(
+    importMotion.push(label.animate(
       [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }],
       { duration: 380, delay: step * 65, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+    ));
+  }
+
+  for (const column of dashboard.querySelectorAll('[data-column-step]')) {
+    if (typeof column.animate !== 'function') continue;
+    const step = Number(column.dataset.columnStep);
+    importMotion.push(column.animate(
+      [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
+      { duration: 680, delay: 90 + step * 65, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
     ));
   }
 }
@@ -534,7 +576,7 @@ function applyData(data, sourceInfo, isExample = false) {
     showSessionDetail(filteredSessions[lastIdx], lastIdx);
   }
   if (enteringDashboard) document.getElementById('dashboardHeading').focus();
-  revealImportedLabels(dashboard);
+  animateImportedDashboard(dashboard);
 }
 
 function loadExample() {

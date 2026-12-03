@@ -42,7 +42,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=welcome-motion-1">
+  <link rel="stylesheet" href="style.css?v=dashboard-reveal-1">
 </head>
 <body class="bg-dark-950 text-zinc-100 min-h-screen flex flex-col lg:flex-row font-sans antialiased selection:bg-brand-600 selection:text-white">
 
@@ -169,14 +169,26 @@
 
     <div id="dashboardContent" class="dashboard-content" hidden>
     <!-- Page Title -->
-    <div class="flex items-center justify-between">
+    <div class="dashboard-overview">
+      <svg class="dashboard-columns" aria-hidden="true" focusable="false" viewBox="0 0 430 140" preserveAspectRatio="xMaxYMax slice">
+        <path class="dashboard-column-grid" d="M36 42H430 M36 74H430 M36 106H430 M36 138H430"/>
+        <g>
+          <rect data-column-step="0" x="48"  y="98" width="36" height="42" rx="4"/>
+          <rect data-column-step="1" x="98"  y="74" width="36" height="66" rx="4"/>
+          <rect data-column-step="2" x="148" y="86" width="36" height="54" rx="4"/>
+          <rect data-column-step="3" x="198" y="55" width="36" height="85" rx="4"/>
+          <rect data-column-step="4" x="248" y="69" width="36" height="71" rx="4"/>
+          <rect data-column-step="5" x="298" y="37" width="36" height="103" rx="4"/>
+          <rect data-column-step="6" x="348" y="19" width="36" height="121" rx="4"/>
+        </g>
+      </svg>
       <h1 id="dashboardHeading" data-import-reveal="0" tabindex="-1" class="text-xl font-bold tracking-tight text-white">Resumen</h1>
+      <p id="importSummary" data-import-reveal="1" role="status" hidden class="dashboard-import-meta text-xs text-zinc-300"></p>
     </div>
-    <p id="importSummary" data-import-reveal="1" role="status" hidden class="bg-[#121215] border border-[#26262c] rounded-lg px-3 py-2 text-xs text-zinc-300"></p>
 
     <!-- KPI SUMMARY STRIP -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-      <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
+      <div data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
         <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="2">
           <span class="text-xs font-medium">Entrenamientos</span>
           <i class="fa-regular fa-calendar-check text-xs"></i>
@@ -190,7 +202,7 @@
         </div>
       </div>
 
-      <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
+      <div data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
         <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="3">
           <span class="text-xs font-medium">Volumen</span>
           <i class="fa-solid fa-dumbbell text-xs"></i>
@@ -205,7 +217,7 @@
         </div>
       </div>
 
-      <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
+      <div data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
         <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="4">
           <span class="text-xs font-medium">Récords</span>
           <i class="fa-solid fa-trophy text-amber-400 text-xs"></i>
@@ -219,7 +231,7 @@
         </div>
       </div>
 
-      <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
+      <div data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
         <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="5">
           <span class="text-xs font-medium">Mejor 1RM / Suma Máx</span>
           <i class="fa-solid fa-bolt text-xs"></i>
@@ -235,7 +247,7 @@
     </div>
 
     <!-- FILTER & CONTROL PANEL -->
-    <div class="bg-dark-900 border border-dark-800 rounded-xl p-4 flex flex-col gap-3.5">
+    <div data-panel-reveal class="bg-dark-900 border border-dark-800 rounded-xl p-4 flex flex-col gap-3.5">
       <div class="flex flex-col xl:flex-row items-stretch xl:items-end justify-between gap-3.5">
 
         <!-- Metric Selector -->
@@ -382,7 +394,7 @@
     </div>
 
     <!-- MAIN CHART CARD -->
-    <div id="chartSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-3 relative scroll-mt-6">
+    <div id="chartSection" data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-3 relative scroll-mt-6">
       <div class="flex items-center justify-between gap-2">
         <div>
           <h2 data-import-reveal="6" id="chartTitle" class="text-base font-semibold text-white flex items-center gap-2">
@@ -405,7 +417,7 @@
     </div>
 
     <!-- SECTION: BREAKDOWN BY ROUTINE OR MUSCLE GROUP -->
-    <section id="breakdownSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-5 scroll-mt-6">
+    <section id="breakdownSection" data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-5 scroll-mt-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#26262c]">
         <div>
           <h2 data-import-reveal="6" class="text-base font-semibold text-white">
@@ -481,7 +493,7 @@
     </section>
 
     <!-- SESSION DETAILS -->
-    <div id="sessionDetailContainer" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
+    <div id="sessionDetailContainer" data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between pb-4 border-b border-[#26262c] gap-3">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-full bg-[#1a1a1f] border border-[#32323a] flex items-center justify-center text-[#2563eb] text-sm">
@@ -544,7 +556,7 @@
     </div>
 
     <!-- SECTION: BY MUSCLE GROUP RADAR CHARTS -->
-    <section id="muscleRadarSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
+    <section id="muscleRadarSection" data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#26262c]">
         <div>
           <h2 data-import-reveal="6" class="text-base font-semibold text-white">
@@ -594,7 +606,7 @@
     </section>
 
     <!-- SECTION: ACTIVITY CALENDAR -->
-    <section id="activityCalendarSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
+    <section id="activityCalendarSection" data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#26262c]">
         <h2 data-import-reveal="6" class="text-base font-semibold text-white">
           Calendario de Actividad
@@ -711,6 +723,6 @@
 
   <script src="static/exercise-catalog.js"></script>
   <script src="hevy-core.js"></script>
-  <script src="app.js?v=welcome-motion-1"></script>
+  <script src="app.js?v=dashboard-reveal-1"></script>
 </body>
 </html>

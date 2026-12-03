@@ -456,3 +456,65 @@ body:not(.has-dashboard) #instagramImport { width: 100%; max-width: 40rem; margi
   from { opacity: 0; }
   to { opacity: .74; }
 }
+
+/* A second, columns-only motif for the loaded dashboard. */
+.dashboard-overview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  min-height: 7rem;
+  padding: .9rem clamp(.85rem, 3vw, 1.4rem);
+  gap: .45rem;
+  border: 1px solid var(--hevy-border);
+  border-radius: .75rem;
+  background: var(--hevy-surface);
+}
+
+.dashboard-overview > :not(.dashboard-columns) {
+  position: relative;
+  z-index: 1;
+}
+
+.dashboard-import-meta {
+  color: var(--hevy-muted);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.dashboard-columns {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(94%, 28rem);
+  height: 100%;
+  color: var(--hevy-accent);
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 2%, #0003 40%, #000 88%);
+}
+
+.dashboard-column-grid { fill: none; stroke: currentColor; stroke-opacity: .12; }
+
+.dashboard-columns rect {
+  fill: currentColor;
+  fill-opacity: .18;
+  stroke: currentColor;
+  stroke-opacity: .38;
+  transform-box: fill-box;
+  transform-origin: center bottom;
+}
+
+@media (max-width: 35rem) {
+  .dashboard-columns {
+    width: 100%;
+    opacity: .76;
+    mask-image: linear-gradient(90deg, transparent 14%, #0002 50%, #000 98%);
+  }
+}
+
+/* Keep each panel's space and accessibility while it waits for its first view. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-panel-pending]:not(:focus-within) { opacity: 0; }
+}
