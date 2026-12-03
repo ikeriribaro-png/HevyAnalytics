@@ -278,3 +278,20 @@ html {
 [data-theme="light"] :is(.text-purple-300, .text-purple-400, .text-violet-400, .text-indigo-400, .badge-drop) { color: #6d28d9; }
 [data-theme="light"] :is(.text-rose-300, .text-rose-400, .text-red-400, .badge-failure) { color: #be123c; }
 [data-theme="light"] .category-badge { color: color-mix(in srgb, var(--category-accent) 50%, #172033); }
+
+/* Tap the native file control directly, including inside in-app browsers. */
+.csv-picker {
+  position: relative;
+}
+.csv-picker input[type="file"] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.csv-picker:focus-within {
+  outline: 2px solid #60a5fa;
+  outline-offset: 3px;
+}
