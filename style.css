@@ -295,3 +295,94 @@ html {
   outline: 2px solid #60a5fa;
   outline-offset: 3px;
 }
+
+/* The first visit is an invitation to load data, not a dashboard of zeros. */
+body:not(.has-dashboard) .dashboard-only,
+.dashboard-content[hidden],
+.welcome-panel[hidden] {
+  display: none !important;
+}
+
+.dashboard-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.welcome-panel {
+  width: 100%;
+  max-width: 40rem;
+  margin: clamp(.5rem, 7vh, 5rem) auto 0;
+  padding: clamp(1.25rem, 5vw, 3rem);
+  border: 1px solid var(--hevy-border);
+  border-radius: 1rem;
+  background: var(--hevy-surface);
+  color: var(--hevy-foreground);
+}
+
+.welcome-kicker {
+  margin-bottom: .65rem;
+  color: var(--hevy-accent);
+  font-size: .875rem;
+  font-weight: 700;
+}
+
+.welcome-panel h1 {
+  margin: 0;
+  font-size: clamp(1.65rem, 5.2vw, 2.5rem);
+  font-weight: 750;
+  line-height: 1.1;
+  letter-spacing: -.025em;
+}
+
+.welcome-copy {
+  margin-top: .8rem;
+  color: var(--hevy-muted);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.welcome-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .65rem;
+  margin-top: 1.35rem;
+}
+
+.welcome-action {
+  display: inline-flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  padding: .65rem .95rem;
+  border: 1px solid transparent;
+  border-radius: .6rem;
+  font-size: .95rem;
+  font-weight: 650;
+  text-align: center;
+  cursor: pointer;
+}
+
+.welcome-action-primary { background: #2563eb; color: #fff; }
+.welcome-action-primary:hover { background: #1d4ed8; }
+.welcome-action-secondary {
+  border-color: var(--hevy-border-strong);
+  background: var(--hevy-control);
+  color: var(--hevy-foreground);
+}
+.welcome-action-secondary:hover { background: var(--hevy-hover); }
+.welcome-action-secondary:focus-visible { outline: 2px solid var(--hevy-accent); outline-offset: 3px; }
+
+.welcome-note {
+  margin-top: 1rem;
+  color: var(--hevy-muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+
+body:not(.has-dashboard) #instagramImport { width: 100%; max-width: 40rem; margin-inline: auto; }
+
+@media (max-width: 35rem) {
+  .welcome-action { width: 100%; }
+}

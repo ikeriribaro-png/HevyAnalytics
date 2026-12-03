@@ -145,8 +145,12 @@ function setupSectionNavigation() {
   updateActiveSection();
 }
 
+const csvInputIds = ['fileInput', 'fileInputMobile', 'fileInputWelcome'];
+
 function setupEventListeners() {
-  document.addEventListener('hevy-theme-change', updateUI);
+  document.addEventListener('hevy-theme-change', () => {
+    if (allSessions.length) updateUI();
+  });
 
   setupSectionNavigation();
 
@@ -371,8 +375,9 @@ function setupEventListeners() {
 
   // Upload local CSV
   setupInstagramImport();
-  document.getElementById('fileInput').addEventListener('change', handleFileUpload);
-  document.getElementById('fileInputMobile').addEventListener('change', handleFileUpload);
+  for (const id of csvInputIds) {
+    document.getElementById(id).addEventListener('change', handleFileUpload);
+  }
   document.getElementById('btnLoadExample').addEventListener('click', loadExample);
 
   // Navigation
@@ -472,8 +477,11 @@ function applyData(data, sourceInfo, isExample = false) {
   }
 
   const hasData = allSessions.length > 0;
-  const empty = document.getElementById('emptyState');
-  if (empty) empty.style.display = hasData ? 'none' : '';
+  const dashboard = document.getElementById('dashboardContent');
+  const enteringDashboard = hasData && dashboard.hidden;
+  dashboard.hidden = !hasData;
+  document.getElementById('emptyState').hidden = hasData;
+  document.body.classList.toggle('has-dashboard', hasData);
 
   const sourceStatusDot = document.createElement('span');
   sourceStatusDot.className = `inline-block w-2 h-2 rounded-full ${hasData ? 'bg-emerald-400' : 'bg-slate-500'}`;
@@ -500,6 +508,7 @@ function applyData(data, sourceInfo, isExample = false) {
     importSummary.textContent = isExample ? `Datos de ejemplo · ${summary}` : summary;
   }
 
+  if (!hasData) return;
   rebuildFilterDropdown();
   applyPresetRange('1w');
 
@@ -507,6 +516,7 @@ function applyData(data, sourceInfo, isExample = false) {
     const lastIdx = filteredSessions.length - 1;
     showSessionDetail(filteredSessions[lastIdx], lastIdx);
   }
+  if (enteringDashboard) document.getElementById('dashboardHeading').focus();
 }
 
 function loadExample() {
@@ -569,7 +579,7 @@ async function handleFileUpload(e) {
   const input = e.target;
   const file = input.files[0];
   if (!file) return;
-  const controls = ['fileInput', 'fileInputMobile', 'btnLoadExample'].map(id => document.getElementById(id));
+  const controls = [...csvInputIds, 'btnLoadExample'].map(id => document.getElementById(id));
   controls.forEach(control => { control.disabled = true; });
   try {
     // Let the CSV parser validate the content: many file providers use a generic MIME type.
