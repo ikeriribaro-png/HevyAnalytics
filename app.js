@@ -461,6 +461,57 @@ function showToast(message, isError = false) {
   }, isError ? 2800 : 2000);
 }
 
+let importMotion = [];
+let importPanelObserver;
+
+function preparePanelReveals(dashboard, motionPreference) {
+  importPanelObserver?.disconnect();
+  importPanelObserver = null;
+  const panels = dashboard.querySelectorAll('[data-panel-reveal]');
+  panels.forEach(panel => panel.removeAttribute('data-panel-pending'));
+  if (motionPreference.matches || typeof IntersectionObserver !== 'function' ||
+      typeof Element.prototype.animate !== 'function') return;
+
+  const observer = new IntersectionObserver(entries => {
+    if (importPanelObserver !== observer) return;
+    let visibleIndex = 0;
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting) continue;
+      observer.unobserve(target);
+      const hadFocus = target.matches(':focus-within');
+      target.removeAttribute('data-panel-pending');
+      if (motionPreference.matches || hadFocus) continue;
+      importMotion.push(target.animate(
+        [{ opacity: 0 }, { opacity: 1 }],
+        { duration: 480, delay: Math.min(visibleIndex++, 3) * 55, easing: 'ease-out', fill: 'backwards' }
+      ));
+    }
+  }, { rootMargin: '0px 0px -24px 0px' });
+  importPanelObserver = observer;
+  for (const panel of panels) {
+    panel.setAttribute('data-panel-pending', '');
+    observer.observe(panel);
+  }
+}
+
+function animateImportedDashboard(dashboard) {
+  importMotion.forEach(animation => animation.cancel());
+  importMotion = [];
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  preparePanelReveals(dashboard, motionPreference);
+  if (motionPreference.matches) return;
+
+  for (const label of dashboard.querySelectorAll('[data-import-reveal]')) {
+    if (typeof label.animate !== 'function') continue;
+    const step = Number(label.dataset.importReveal);
+    importMotion.push(label.animate(
+      [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 380, delay: step * 65, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+    ));
+  }
+
+}
+
 function applyData(data, sourceInfo, isExample = false) {
   allSessions = (data && data.sessions) || [];
   allExercises = (data && data.exercises) || [];
@@ -517,6 +568,7 @@ function applyData(data, sourceInfo, isExample = false) {
     showSessionDetail(filteredSessions[lastIdx], lastIdx);
   }
   if (enteringDashboard) document.getElementById('dashboardHeading').focus();
+  animateImportedDashboard(dashboard);
 }
 
 function loadExample() {
