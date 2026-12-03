@@ -42,7 +42,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=dashboard-reveal-1">
+  <link rel="stylesheet" href="style.css?v=outer-columns-1">
 </head>
 <body class="bg-dark-950 text-zinc-100 min-h-screen flex flex-col lg:flex-row font-sans antialiased selection:bg-brand-600 selection:text-white">
 
@@ -129,19 +129,40 @@
   <!-- NOTIFICATION BANNER -->
   <div id="toast" role="status" hidden></div>
 
+  <div class="welcome-backdrop" aria-hidden="true">
+    <svg viewBox="0 0 1248 400" preserveAspectRatio="none" focusable="false">
+      <defs>
+        <linearGradient id="welcome-column-ink" x2="0" y2="1">
+          <stop offset="0" stop-color="currentColor" stop-opacity=".25"/>
+          <stop offset="1" stop-color="currentColor" stop-opacity=".045"/>
+        </linearGradient>
+      </defs>
+      <path class="welcome-backdrop-grid" d="M0 100H1248 M0 175H1248 M0 250H1248 M0 325H1248 M0 399H1248"/>
+      <g class="welcome-backdrop-columns">
+        <rect x="22" y="279" width="70" height="121" rx="7" style="--column-step: 0"/>
+        <rect x="112" y="206" width="65" height="194" rx="7" style="--column-step: 1"/>
+        <rect x="197" y="254" width="74" height="146" rx="7" style="--column-step: 2"/>
+        <rect x="291" y="167" width="62" height="233" rx="7" style="--column-step: 3"/>
+        <rect x="373" y="228" width="71" height="172" rx="7" style="--column-step: 4"/>
+        <rect x="464" y="133" width="61" height="267" rx="7" style="--column-step: 5"/>
+        <rect x="545" y="196" width="73" height="204" rx="7" style="--column-step: 6"/>
+        <rect x="638" y="103" width="65" height="297" rx="7" style="--column-step: 7"/>
+        <rect x="723" y="171" width="75" height="229" rx="7" style="--column-step: 8"/>
+        <rect x="818" y="74" width="61" height="326" rx="7" style="--column-step: 9"/>
+        <rect x="899" y="153" width="71" height="247" rx="7" style="--column-step: 10"/>
+        <rect x="990" y="48" width="64" height="352" rx="7" style="--column-step: 11"/>
+        <rect x="1074" y="121" width="70" height="279" rx="7" style="--column-step: 12"/>
+        <rect x="1164" y="88" width="62" height="312" rx="7" style="--column-step: 13"/>
+      </g>
+    </svg>
+  </div>
+
   <!-- MAIN CONTAINER -->
   <main id="topSection" class="flex-1 min-w-0 px-4 lg:px-8 py-6 max-w-6xl mx-auto w-full flex flex-col gap-5">
 
     <section id="emptyState" class="welcome-panel" aria-labelledby="welcomeTitle">
       <svg class="welcome-charts" aria-hidden="true" focusable="false" viewBox="0 0 560 320" preserveAspectRatio="xMaxYMid slice">
         <path class="welcome-chart-grid" d="M24 64H544 M24 120H544 M24 176H544 M24 232H544 M24 288H544 M112 32V288 M200 32V288 M288 32V288 M376 32V288 M464 32V288 M552 32V288"/>
-        <g class="welcome-chart-bars">
-          <rect x="248" y="229" width="32" height="59" rx="4"/>
-          <rect x="306" y="209" width="32" height="79" rx="4"/>
-          <rect x="364" y="221" width="32" height="67" rx="4"/>
-          <rect x="422" y="179" width="32" height="109" rx="4"/>
-          <rect x="480" y="152" width="32" height="136" rx="4"/>
-        </g>
         <path class="welcome-chart-trace welcome-chart-trace-secondary" pathLength="1" d="M24 256 C64 256 84 219 112 219 S165 238 200 227 S255 186 288 189 S338 207 376 186 S430 133 464 141 S509 135 536 108"/>
         <path class="welcome-chart-trace" pathLength="1" d="M24 224 C66 224 83 178 112 178 S171 193 200 171 S253 131 288 136 S348 151 376 115 S434 75 464 80 S511 71 536 48"/>
         <circle class="welcome-chart-end" cx="536" cy="48" r="4"/>
@@ -169,22 +190,10 @@
 
     <div id="dashboardContent" class="dashboard-content" hidden>
     <!-- Page Title -->
-    <div class="dashboard-overview">
-      <svg class="dashboard-columns" aria-hidden="true" focusable="false" viewBox="0 0 430 140" preserveAspectRatio="xMaxYMax slice">
-        <path class="dashboard-column-grid" d="M36 42H430 M36 74H430 M36 106H430 M36 138H430"/>
-        <g>
-          <rect data-column-step="0" x="48"  y="98" width="36" height="42" rx="4"/>
-          <rect data-column-step="1" x="98"  y="74" width="36" height="66" rx="4"/>
-          <rect data-column-step="2" x="148" y="86" width="36" height="54" rx="4"/>
-          <rect data-column-step="3" x="198" y="55" width="36" height="85" rx="4"/>
-          <rect data-column-step="4" x="248" y="69" width="36" height="71" rx="4"/>
-          <rect data-column-step="5" x="298" y="37" width="36" height="103" rx="4"/>
-          <rect data-column-step="6" x="348" y="19" width="36" height="121" rx="4"/>
-        </g>
-      </svg>
+    <div class="flex items-center justify-between">
       <h1 id="dashboardHeading" data-import-reveal="0" tabindex="-1" class="text-xl font-bold tracking-tight text-white">Resumen</h1>
-      <p id="importSummary" data-import-reveal="1" role="status" hidden class="dashboard-import-meta text-xs text-zinc-300"></p>
     </div>
+    <p id="importSummary" data-import-reveal="1" role="status" hidden class="bg-[#121215] border border-[#26262c] rounded-lg px-3 py-2 text-xs text-zinc-300"></p>
 
     <!-- KPI SUMMARY STRIP -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
@@ -723,6 +732,6 @@
 
   <script src="static/exercise-catalog.js"></script>
   <script src="hevy-core.js"></script>
-  <script src="app.js?v=dashboard-reveal-1"></script>
+  <script src="app.js?v=outer-columns-1"></script>
 </body>
 </html>

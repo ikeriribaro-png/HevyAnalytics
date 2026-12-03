@@ -411,7 +411,6 @@ body:not(.has-dashboard) #instagramImport { width: 100%; max-width: 40rem; margi
 }
 
 .welcome-chart-grid { fill: none; stroke: currentColor; stroke-width: 1; opacity: .12; }
-.welcome-chart-bars { fill: currentColor; opacity: .18; }
 .welcome-chart-trace {
   fill: none;
   stroke: currentColor;
@@ -432,15 +431,6 @@ body:not(.has-dashboard) #instagramImport { width: 100%; max-width: 40rem; margi
     animation: welcome-trace 1.8s cubic-bezier(.23, .79, .37, 1) .14s both;
   }
   .welcome-chart-trace-secondary { animation-delay: .32s; }
-  .welcome-chart-bars rect {
-    transform-box: fill-box;
-    transform-origin: center bottom;
-    animation: welcome-bar 700ms cubic-bezier(.21, .85, .3, 1) .22s both;
-  }
-  .welcome-chart-bars rect:nth-child(2) { animation-delay: .31s; }
-  .welcome-chart-bars rect:nth-child(3) { animation-delay: .40s; }
-  .welcome-chart-bars rect:nth-child(4) { animation-delay: .49s; }
-  .welcome-chart-bars rect:nth-child(5) { animation-delay: .58s; }
   .welcome-chart-end { animation: welcome-point 260ms ease-out 1.7s both; }
 }
 
@@ -457,60 +447,63 @@ body:not(.has-dashboard) #instagramImport { width: 100%; max-width: 40rem; margi
   to { opacity: .74; }
 }
 
-/* A second, columns-only motif for the loaded dashboard. */
-.dashboard-overview {
-  position: relative;
-  isolation: isolate;
+/* Full-page artwork, behind the welcome card rather than inside it. */
+.welcome-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: flex-start;
-  min-height: 7rem;
-  padding: .9rem clamp(.85rem, 3vw, 1.4rem);
-  gap: .45rem;
-  border: 1px solid var(--hevy-border);
-  border-radius: .75rem;
-  background: var(--hevy-surface);
+  color: var(--hevy-accent);
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 95%, color-mix(in srgb, currentColor 9%, transparent), transparent 70%);
 }
 
-.dashboard-overview > :not(.dashboard-columns) {
+body:not(.has-dashboard) #topSection {
   position: relative;
   z-index: 1;
 }
 
-.dashboard-import-meta {
-  color: var(--hevy-muted);
-  max-width: 100%;
-  overflow-wrap: anywhere;
-}
+body.has-dashboard .welcome-backdrop { display: none; }
 
-.dashboard-columns {
+.welcome-backdrop svg {
   position: absolute;
-  inset: auto 0 0 auto;
-  width: min(94%, 28rem);
-  height: 100%;
-  color: var(--hevy-accent);
-  pointer-events: none;
-  mask-image: linear-gradient(90deg, transparent 2%, #0003 40%, #000 88%);
+  bottom: 3vh;
+  left: 50%;
+  width: max(100%, 38rem);
+  height: min(74vh, 54rem);
+  height: min(74svh, 54rem);
+  transform: translateX(-50%);
+  mask-image: linear-gradient(0deg, #0003 0%, #000 26%, #000 87%, transparent 100%);
 }
 
-.dashboard-column-grid { fill: none; stroke: currentColor; stroke-opacity: .12; }
-
-.dashboard-columns rect {
-  fill: currentColor;
-  fill-opacity: .18;
+.welcome-backdrop-grid {
+  fill: none;
   stroke: currentColor;
-  stroke-opacity: .38;
+  stroke-opacity: .10;
+  vector-effect: non-scaling-stroke;
+}
+
+.welcome-backdrop-columns rect {
+  fill: url(#welcome-column-ink);
+  stroke: currentColor;
+  stroke-opacity: .24;
+  vector-effect: non-scaling-stroke;
   transform-box: fill-box;
   transform-origin: center bottom;
 }
 
 @media (max-width: 35rem) {
-  .dashboard-columns {
-    width: 100%;
-    opacity: .76;
-    mask-image: linear-gradient(90deg, transparent 14%, #0002 50%, #000 98%);
+  .welcome-backdrop svg {
+    height: 66vh;
+    height: 66svh;
+    opacity: .78;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-backdrop-columns rect {
+    animation: welcome-bar 1.15s cubic-bezier(.21, .85, .3, 1)
+      calc(90ms + var(--column-step) * 55ms) backwards;
   }
 }
 

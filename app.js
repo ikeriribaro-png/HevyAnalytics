@@ -510,14 +510,6 @@ function animateImportedDashboard(dashboard) {
     ));
   }
 
-  for (const column of dashboard.querySelectorAll('[data-column-step]')) {
-    if (typeof column.animate !== 'function') continue;
-    const step = Number(column.dataset.columnStep);
-    importMotion.push(column.animate(
-      [{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }],
-      { duration: 680, delay: 90 + step * 65, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
-    ));
-  }
 }
 
 function applyData(data, sourceInfo, isExample = false) {
