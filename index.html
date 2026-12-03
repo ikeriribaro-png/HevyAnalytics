@@ -42,7 +42,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="style.css?v=welcome-1">
+  <link rel="stylesheet" href="style.css?v=welcome-motion-1">
 </head>
 <body class="bg-dark-950 text-zinc-100 min-h-screen flex flex-col lg:flex-row font-sans antialiased selection:bg-brand-600 selection:text-white">
 
@@ -133,6 +133,19 @@
   <main id="topSection" class="flex-1 min-w-0 px-4 lg:px-8 py-6 max-w-6xl mx-auto w-full flex flex-col gap-5">
 
     <section id="emptyState" class="welcome-panel" aria-labelledby="welcomeTitle">
+      <svg class="welcome-charts" aria-hidden="true" focusable="false" viewBox="0 0 560 320" preserveAspectRatio="xMaxYMid slice">
+        <path class="welcome-chart-grid" d="M24 64H544 M24 120H544 M24 176H544 M24 232H544 M24 288H544 M112 32V288 M200 32V288 M288 32V288 M376 32V288 M464 32V288 M552 32V288"/>
+        <g class="welcome-chart-bars">
+          <rect x="248" y="229" width="32" height="59" rx="4"/>
+          <rect x="306" y="209" width="32" height="79" rx="4"/>
+          <rect x="364" y="221" width="32" height="67" rx="4"/>
+          <rect x="422" y="179" width="32" height="109" rx="4"/>
+          <rect x="480" y="152" width="32" height="136" rx="4"/>
+        </g>
+        <path class="welcome-chart-trace welcome-chart-trace-secondary" pathLength="1" d="M24 256 C64 256 84 219 112 219 S165 238 200 227 S255 186 288 189 S338 207 376 186 S430 133 464 141 S509 135 536 108"/>
+        <path class="welcome-chart-trace" pathLength="1" d="M24 224 C66 224 83 178 112 178 S171 193 200 171 S253 131 288 136 S348 151 376 115 S434 75 464 80 S511 71 536 48"/>
+        <circle class="welcome-chart-end" cx="536" cy="48" r="4"/>
+      </svg>
       <p class="welcome-kicker">Hevy Analytics</p>
       <h1 id="welcomeTitle">Mira cómo van tus entrenamientos</h1>
       <p class="welcome-copy">Importa tu historial de Hevy para ver tu volumen, tus récords y cómo progresas ejercicio a ejercicio.</p>
@@ -157,18 +170,18 @@
     <div id="dashboardContent" class="dashboard-content" hidden>
     <!-- Page Title -->
     <div class="flex items-center justify-between">
-      <h1 id="dashboardHeading" tabindex="-1" class="text-xl font-bold tracking-tight text-white">Resumen</h1>
+      <h1 id="dashboardHeading" data-import-reveal="0" tabindex="-1" class="text-xl font-bold tracking-tight text-white">Resumen</h1>
     </div>
-    <p id="importSummary" role="status" hidden class="bg-[#121215] border border-[#26262c] rounded-lg px-3 py-2 text-xs text-zinc-300"></p>
+    <p id="importSummary" data-import-reveal="1" role="status" hidden class="bg-[#121215] border border-[#26262c] rounded-lg px-3 py-2 text-xs text-zinc-300"></p>
 
     <!-- KPI SUMMARY STRIP -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
-        <div class="flex items-center justify-between text-[#a1a1aa] mb-2">
+        <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="2">
           <span class="text-xs font-medium">Entrenamientos</span>
           <i class="fa-regular fa-calendar-check text-xs"></i>
         </div>
-        <div>
+        <div data-import-reveal="3">
           <div id="kpiSessions" class="text-2xl font-bold text-white tabular-nums">0</div>
           <div id="kpiSessionsSub" class="text-xs text-[#a1a1aa] mt-0.5">en el período</div>
         </div>
@@ -178,11 +191,11 @@
       </div>
 
       <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
-        <div class="flex items-center justify-between text-[#a1a1aa] mb-2">
+        <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="3">
           <span class="text-xs font-medium">Volumen</span>
           <i class="fa-solid fa-dumbbell text-xs"></i>
         </div>
-        <div>
+        <div data-import-reveal="4">
           <div id="kpiVolume" class="text-2xl font-bold text-white tabular-nums">0 kg</div>
           <div id="kpiVolumeSub" class="text-xs text-[#a1a1aa] mt-0.5 tabular-nums">Promedio por sesión: —</div>
           <p id="kpiAvgVolumePrevious" class="text-xs text-[#a1a1aa] mt-0.5 tabular-nums">Promedio anterior: —</p>
@@ -193,11 +206,11 @@
       </div>
 
       <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
-        <div class="flex items-center justify-between text-[#a1a1aa] mb-2">
+        <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="4">
           <span class="text-xs font-medium">Récords</span>
           <i class="fa-solid fa-trophy text-amber-400 text-xs"></i>
         </div>
-        <div>
+        <div data-import-reveal="5">
           <div id="kpiPRs" class="text-2xl font-bold text-white tabular-nums">0</div>
           <div id="kpiPRsSub" class="text-xs text-[#a1a1aa] mt-0.5">Récords personales</div>
         </div>
@@ -207,11 +220,11 @@
       </div>
 
       <div class="bg-[#121215] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between hover:border-[#333333] transition-colors">
-        <div class="flex items-center justify-between text-[#a1a1aa] mb-2">
+        <div class="flex items-center justify-between text-[#a1a1aa] mb-2" data-import-reveal="5">
           <span class="text-xs font-medium">Mejor 1RM / Suma Máx</span>
           <i class="fa-solid fa-bolt text-xs"></i>
         </div>
-        <div>
+        <div data-import-reveal="6">
           <div id="kpiTopRM" class="text-2xl font-bold text-white tabular-nums">0 kg</div>
           <div id="kpiTopRMSub" class="text-xs text-[#a1a1aa] mt-0.5">Pico histórico</div>
         </div>
@@ -372,7 +385,7 @@
     <div id="chartSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-3 relative scroll-mt-6">
       <div class="flex items-center justify-between gap-2">
         <div>
-          <h2 id="chartTitle" class="text-base font-semibold text-white flex items-center gap-2">
+          <h2 data-import-reveal="6" id="chartTitle" class="text-base font-semibold text-white flex items-center gap-2">
             Volumen Total por Sesión
           </h2>
           <p id="chartSubtitle" class="text-xs text-[#a1a1aa] mt-0.5">
@@ -395,7 +408,7 @@
     <section id="breakdownSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-5 scroll-mt-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-[#26262c]">
         <div>
-          <h2 class="text-base font-semibold text-white">
+          <h2 data-import-reveal="6" class="text-base font-semibold text-white">
             Rutinas y Grupos Musculares
           </h2>
           <p class="text-xs text-[#a1a1aa] mt-0.5">
@@ -434,7 +447,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
         <div class="lg:col-span-5 bg-[#16161b] border border-[#26262c] rounded-xl p-4 flex flex-col items-center justify-center relative">
-          <h3 id="breakdownDonutTitle" class="text-xs font-medium text-[#a1a1aa] mb-2 self-start">
+          <h3 data-import-reveal="7" id="breakdownDonutTitle" class="text-xs font-medium text-[#a1a1aa] mb-2 self-start">
             Distribución de Volumen (%)
           </h3>
           <div class="relative w-full max-w-[280px] h-[260px] flex items-center justify-center">
@@ -444,7 +457,7 @@
 
         <div class="lg:col-span-7 bg-[#16161b] border border-[#26262c] rounded-xl p-4 flex flex-col justify-between">
           <div class="flex items-center justify-between mb-2">
-            <h3 id="breakdownBarTitle" class="text-xs font-medium text-[#a1a1aa]">
+            <h3 data-import-reveal="7" id="breakdownBarTitle" class="text-xs font-medium text-[#a1a1aa]">
               Comparativa de Volumen Total (kg)
             </h3>
             <span id="breakdownBarSubtitle" class="text-[11px] text-[#a1a1aa] font-mono"></span>
@@ -457,7 +470,7 @@
 
       <div>
         <div class="flex items-center justify-between mb-3">
-          <h3 id="cardsGridTitle" class="text-xs font-medium text-[#a1a1aa]">
+          <h3 data-import-reveal="7" id="cardsGridTitle" class="text-xs font-medium text-[#a1a1aa]">
             Desglose por grupo
           </h3>
           <span class="text-[11px] text-[#a1a1aa]">Pulsa en una tarjeta para filtrar la gráfica</span>
@@ -476,7 +489,7 @@
           </div>
           <div>
             <div class="flex flex-wrap items-center gap-2">
-              <h3 id="detailTitle" class="text-base font-bold text-white">Selecciona una sesión en la gráfica</h3>
+              <h3 data-import-reveal="7" id="detailTitle" class="text-base font-bold text-white">Selecciona una sesión en la gráfica</h3>
               <span id="detailBadge" class="hidden px-2 py-0.5 text-[11px] font-medium rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/30">
                 Contiene RMs
               </span>
@@ -534,7 +547,7 @@
     <section id="muscleRadarSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
       <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 pb-4 border-b border-[#26262c]">
         <div>
-          <h2 class="text-base font-semibold text-white">
+          <h2 data-import-reveal="6" class="text-base font-semibold text-white">
             Balance Muscular
           </h2>
           <p id="radarSubtitle" class="text-xs text-[#a1a1aa] mt-0.5">
@@ -566,13 +579,13 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
         <div class="bg-[#16161b] border border-[#26262c] rounded-xl p-4 flex flex-col items-center">
-          <h3 class="text-xs font-medium text-[#a1a1aa] mb-2">Reps / Series</h3>
+          <h3 data-import-reveal="7" class="text-xs font-medium text-[#a1a1aa] mb-2">Reps / Series</h3>
           <div class="relative w-full max-w-[380px] h-[300px]">
             <canvas id="radarRepsChart"></canvas>
           </div>
         </div>
         <div class="bg-[#16161b] border border-[#26262c] rounded-xl p-4 flex flex-col items-center">
-          <h3 class="text-xs font-medium text-[#a1a1aa] mb-2">Volumen (kg)</h3>
+          <h3 data-import-reveal="7" class="text-xs font-medium text-[#a1a1aa] mb-2">Volumen (kg)</h3>
           <div class="relative w-full max-w-[380px] h-[300px]">
             <canvas id="radarVolumeChart"></canvas>
           </div>
@@ -583,7 +596,7 @@
     <!-- SECTION: ACTIVITY CALENDAR -->
     <section id="activityCalendarSection" class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-4 scroll-mt-6">
       <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#26262c]">
-        <h2 class="text-base font-semibold text-white">
+        <h2 data-import-reveal="6" class="text-base font-semibold text-white">
           Calendario de Actividad
         </h2>
 
@@ -698,6 +711,6 @@
 
   <script src="static/exercise-catalog.js"></script>
   <script src="hevy-core.js"></script>
-  <script src="app.js?v=welcome-1"></script>
+  <script src="app.js?v=welcome-motion-1"></script>
 </body>
 </html>

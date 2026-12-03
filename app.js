@@ -461,6 +461,23 @@ function showToast(message, isError = false) {
   }, isError ? 2800 : 2000);
 }
 
+let importReveals = [];
+
+function revealImportedLabels(dashboard) {
+  importReveals.forEach(animation => animation.cancel());
+  importReveals = [];
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  for (const label of dashboard.querySelectorAll('[data-import-reveal]')) {
+    if (typeof label.animate !== 'function') continue;
+    const step = Number(label.dataset.importReveal);
+    importReveals.push(label.animate(
+      [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'translateY(0)' }],
+      { duration: 380, delay: step * 65, easing: 'cubic-bezier(.22, 1, .36, 1)', fill: 'backwards' }
+    ));
+  }
+}
+
 function applyData(data, sourceInfo, isExample = false) {
   allSessions = (data && data.sessions) || [];
   allExercises = (data && data.exercises) || [];
@@ -517,6 +534,7 @@ function applyData(data, sourceInfo, isExample = false) {
     showSessionDetail(filteredSessions[lastIdx], lastIdx);
   }
   if (enteringDashboard) document.getElementById('dashboardHeading').focus();
+  revealImportedLabels(dashboard);
 }
 
 function loadExample() {

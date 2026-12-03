@@ -386,3 +386,73 @@ body:not(.has-dashboard) #instagramImport { width: 100%; max-width: 40rem; margi
 @media (max-width: 35rem) {
   .welcome-action { width: 100%; }
 }
+
+/* Decorative charts live behind the welcome copy and never intercept a tap. */
+.welcome-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+.welcome-panel > :not(.welcome-charts) {
+  position: relative;
+  z-index: 1;
+}
+
+.welcome-charts {
+  position: absolute;
+  inset: auto 0 0 auto;
+  width: min(100%, 35rem);
+  height: 100%;
+  color: var(--hevy-accent);
+  opacity: .8;
+  pointer-events: none;
+  mask-image: linear-gradient(90deg, transparent 6%, #0004 48%, #000 96%);
+}
+
+.welcome-chart-grid { fill: none; stroke: currentColor; stroke-width: 1; opacity: .12; }
+.welcome-chart-bars { fill: currentColor; opacity: .18; }
+.welcome-chart-trace {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  opacity: .63;
+}
+.welcome-chart-trace-secondary { opacity: .32; }
+.welcome-chart-end { fill: currentColor; opacity: .74; }
+
+@media (max-width: 35rem) {
+  .welcome-charts { opacity: .56; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-chart-trace {
+    stroke-dasharray: 1;
+    animation: welcome-trace 1.8s cubic-bezier(.23, .79, .37, 1) .14s both;
+  }
+  .welcome-chart-trace-secondary { animation-delay: .32s; }
+  .welcome-chart-bars rect {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: welcome-bar 700ms cubic-bezier(.21, .85, .3, 1) .22s both;
+  }
+  .welcome-chart-bars rect:nth-child(2) { animation-delay: .31s; }
+  .welcome-chart-bars rect:nth-child(3) { animation-delay: .40s; }
+  .welcome-chart-bars rect:nth-child(4) { animation-delay: .49s; }
+  .welcome-chart-bars rect:nth-child(5) { animation-delay: .58s; }
+  .welcome-chart-end { animation: welcome-point 260ms ease-out 1.7s both; }
+}
+
+@keyframes welcome-trace {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes welcome-bar {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@keyframes welcome-point {
+  from { opacity: 0; }
+  to { opacity: .74; }
+}
