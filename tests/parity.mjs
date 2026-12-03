@@ -29,6 +29,11 @@ const client = JSON.parse(JSON.stringify(parseCsv(csv)));
 
 const catalog = browser.window.HevyExerciseCatalog;
 const newAliases = [
+  ["Curl por detrás de la espalda (Polea)", "Behind the Back Curl (Cable)"],
+  ["Elevación de Gemelos a Una Pierna (Macuerna)", "Single Leg Standing Calf Raise (Dumbbell)"],
+  ["Press de Banca Inclinado (Máquina Smith)", "Incline Bench Press (Smith Machine)"],
+  ["Remo Sentado con Cable", "Seated Cable Row - Bar Grip"],
+  ["Tríceps con Polea", "Triceps Pushdown"],
   ['Extensiones a Una Pierna', 'Single Leg Extensions'],
   ['Peso Muerto Rumano (Máquina Smith)', 'Romanian Deadlift (Smith Machine)'],
   ['Remo Sentado con Agarre en V (Cable)', 'Seated Cable Row - V Grip (Cable)'],
