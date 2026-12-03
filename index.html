@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HEVY Analytics</title>
-  <script src="theme.js"></script>
+  <script src="theme.js?v=theme-label-1"></script>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -92,9 +92,9 @@
 
     <!-- Sidebar Footer: Actions & Source Status -->
     <div class="flex flex-col gap-2.5 pt-4 border-t border-[#26262c]">
-      <button type="button" class="theme-toggle w-full" data-theme-toggle aria-pressed="false" aria-label="Modo claro">
+      <button type="button" class="theme-toggle w-full" data-theme-toggle>
         <i class="fa-solid fa-sun" aria-hidden="true"></i>
-        <span>Modo claro</span>
+        <span data-theme-label>Modo claro</span>
       </button>
       <label class="csv-picker w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-[#1d4ed8] text-white transition-colors cursor-pointer">
         <i class="fa-solid fa-arrow-up-from-bracket text-[11px]"></i>
@@ -115,8 +115,9 @@
       <i class="fa-solid fa-chart-simple text-brand-400 text-sm"></i><span class="text-sm font-semibold">Hevy Analytics</span>
     </div>
     <div class="flex items-center gap-2">
-      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Modo claro">
+      <button type="button" class="theme-toggle" data-theme-toggle>
         <i class="fa-solid fa-sun" aria-hidden="true"></i>
+        <span data-theme-label>Modo claro</span>
       </button>
       <label class="dashboard-only csv-picker px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 text-white cursor-pointer">
         Importar CSV
