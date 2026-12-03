@@ -39,6 +39,7 @@ let statsMode = 'raw'; // 'raw' (kg brutos) | 'balanced' (kg equivalentes)
 let calendarMode = 'all'; // 'all' | 'split'
 let chartFrequency = 'session'; // 'session' | 'week' | 'month' | 'year'
 let currentChartPoints = [];
+let chartExportView = null;
 
 const SPANISH_MONTH_NAMES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -72,6 +73,7 @@ const ROUTINE_COLORS = {
 
 document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
+  document.getElementById('btnExportChartData').addEventListener('click', downloadChartData);
   applyData(null, '');
 });
 
@@ -1141,7 +1143,25 @@ function buildChartSeries() {
   return points;
 }
 
+function downloadChartData() {
+  if (!chartExportView?.points.length) return;
+  const { points, ...view } = chartExportView;
+  const csv = window.HevyChartExport.buildCsv(points, view);
+  const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = window.HevyChartExport.filename(view);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  // Give mobile browsers time to start reading the download.
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
+}
+
 function renderChart() {
+  const exportButton = document.getElementById('btnExportChartData');
+  exportButton.disabled = true;
+  chartExportView = null;
   const palette = window.HevyTheme.chartColors();
   const ctx = document.getElementById('workoutChart').getContext('2d');
 
@@ -1347,6 +1367,14 @@ function renderChart() {
       }
     }
   });
+  chartExportView = {
+    points: currentChartPoints, metric: activeMetric, metricLabel: datasetLabel, unit: metricUnit.trim(),
+    frequency: chartFrequency, filterType: currentFilterType, filterValue: currentFilterValue,
+    mode: statsMode, fractional: useFractionalSets,
+    start: document.getElementById('dateStart').value,
+    end: document.getElementById('dateEnd').value,
+  };
+  exportButton.disabled = !currentChartPoints.length;
 }
 
 function highlightSelectedPoint() {
