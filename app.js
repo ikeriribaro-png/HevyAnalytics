@@ -370,6 +370,7 @@ function setupEventListeners() {
   });
 
   // Upload local CSV
+  setupInstagramImport();
   document.getElementById('fileInput').addEventListener('change', handleFileUpload);
   document.getElementById('fileInputMobile').addEventListener('change', handleFileUpload);
   document.getElementById('btnLoadExample').addEventListener('click', loadExample);
@@ -527,31 +528,64 @@ function loadExample() {
   applyData(window.HevyCore.parseCsv([header, ...rows].join('\n')), 'Datos de ejemplo', true);
 }
 
-function handleFileUpload(e) {
+function isInstagramBrowser() {
+  return /Instagram/i.test(navigator.userAgent);
+}
+
+function setupInstagramImport() {
+  if (!isInstagramBrowser()) return;
+  document.getElementById('instagramImport').hidden = false;
+  const link = document.getElementById('importLink');
+  const status = document.getElementById('copyImportStatus');
+  link.value = new URL('./', document.baseURI).href;
+  document.getElementById('copyImportLink').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+      status.textContent = 'Enlace copiado. Pégalo en tu navegador.';
+    } catch (_) {
+      link.hidden = false;
+      link.focus();
+      link.select();
+      status.textContent = 'Mantén pulsado el enlace para copiarlo y ábrelo en tu navegador.';
+    }
+  });
+}
+
+async function readImportFile(file) {
+  if (typeof file.text === 'function') {
+    try { return await file.text(); } catch (_) { /* Try the older reader. */ }
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    const failed = () => reject(new Error('No se pudo leer el archivo. Guárdalo en Descargas y vuelve a seleccionarlo.'));
+    reader.addEventListener('load', () => resolve(reader.result));
+    reader.addEventListener('error', failed);
+    reader.addEventListener('abort', failed);
+    reader.readAsText(file, 'utf-8');
+  });
+}
+
+async function handleFileUpload(e) {
   const input = e.target;
   const file = input.files[0];
   if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = (evt) => {
-    try {
-      const data = window.HevyCore.parseCsv(evt.target.result);
-      if (!data.sessions.length) throw new Error('El CSV no contiene sesiones con fecha válida. Revisa la columna start_time.');
-      const modified = new Date(file.lastModified).toLocaleString('es-ES');
-      applyData(data, `${file.name} (Modificado: ${modified})`);
-      showToast('CSV importado');
-    } catch (err) {
-      console.error(err);
-      showToast(err.message || 'Error al procesar el archivo CSV', true);
-    } finally {
-      input.value = ''; // permite volver a subir el mismo archivo
-    }
-  };
-  reader.onerror = () => {
-    input.value = '';
-    showToast('No se pudo leer el archivo. Vuelve a seleccionarlo.', true);
-  };
-  reader.readAsText(file, 'utf-8');
+  const controls = ['fileInput', 'fileInputMobile', 'btnLoadExample'].map(id => document.getElementById(id));
+  controls.forEach(control => { control.disabled = true; });
+  try {
+    // Let the CSV parser validate the content: many file providers use a generic MIME type.
+    const data = window.HevyCore.parseCsv(await readImportFile(file));
+    if (!data.sessions.length) throw new Error('El CSV no contiene sesiones con fecha válida. Revisa la columna start_time.');
+    const modified = new Date(file.lastModified).toLocaleString('es-ES');
+    applyData(data, `${file.name} (Modificado: ${modified})`);
+    showToast('CSV importado');
+  } catch (err) {
+    console.error(err);
+    showToast((err.message || 'Error al procesar el archivo CSV') +
+      (isInstagramBrowser() ? ' Si el archivo es correcto, prueba desde el navegador.' : ''), true);
+  } finally {
+    input.value = ''; // permite volver a subir el mismo archivo
+    controls.forEach(control => { control.disabled = false; });
+  }
 }
 
 function rebuildFilterDropdown() {

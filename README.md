@@ -13,7 +13,7 @@ Todo se calcula **en tu navegador**. El CSV no se sube a ningún servidor y no h
 ## Uso
 
 1. En la app de Hevy: *Perfil → Ajustes → Exportar e importar datos → Exportar entrenamientos*.
-2. Abre la web y pulsa **Subir CSV**.
+2. Abre la web y pulsa **Importar CSV**. Si el navegador integrado de Instagram no abre el selector, usa **Abrir en el navegador** desde su menú o copia el enlace desde el aviso de la página.
 
 Los datos no se guardan: si recargas la página, hay que volver a subir el CSV.
 
