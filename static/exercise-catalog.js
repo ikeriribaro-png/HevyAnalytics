@@ -38,6 +38,12 @@ window.HevyExerciseCatalog = {
     "Wrist Curl (Dumbbell)": "Seated Palms Up Wrist Curl"
   },
   "spanishAliases": {
+    "Extensiones a Una Pierna": "Single Leg Extensions",
+    "Peso Muerto Rumano (Máquina Smith)": "Romanian Deadlift (Smith Machine)",
+    "Remo Sentado con Agarre en V (Cable)": "Seated Cable Row - V Grip (Cable)",
+    "Elevación Lateral Sentado (Mancuerna)": "Seated Lateral Raise (Dumbbell)",
+    "Curls de Piernas de Pie": "Standing Leg Curls",
+    "Remo en T con Apoyo de Pecho": "Chest Supported T Bar Row",
     "Press de banca (barra)": "Bench Press (Barbell)",
     "Press de banca con barra": "Bench Press (Barbell)",
     "Press de banca (mancuernas)": "Bench Press (Dumbbell)",
@@ -287,7 +293,6 @@ window.HevyExerciseCatalog = {
   "legacy": {
     "Curl de Bíceps Detrás de Espalda (Barra)": ["biceps"],
     "Jalón de Remo a Un Brazo": ["lats"],
-    "Remo en T con Apoyo de Pecho": ["upper_back"],
     "Patada de Tríceps": ["triceps"],
     "Tríceps con Polea": ["triceps"],
     "Bayesian": ["biceps"],

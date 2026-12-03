@@ -39,6 +39,7 @@ let statsMode = 'raw'; // 'raw' (kg brutos) | 'balanced' (kg equivalentes)
 let calendarMode = 'all'; // 'all' | 'split'
 let chartFrequency = 'session'; // 'session' | 'week' | 'month' | 'year'
 let currentChartPoints = [];
+let chartExportView = null;
 
 const SPANISH_MONTH_NAMES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -72,6 +73,7 @@ const ROUTINE_COLORS = {
 
 document.addEventListener('DOMContentLoaded', () => {
   setupEventListeners();
+  document.getElementById('btnExportChartData').addEventListener('click', downloadChartData);
   applyData(null, '');
 });
 
@@ -1141,7 +1143,65 @@ function buildChartSeries() {
   return points;
 }
 
+function chartImageBytes(chart, title, view) {
+  // Finish animations so a click immediately after changing filters still exports the final graph.
+  chart.stop();
+  chart.update('none');
+  const source = chart.canvas;
+  const scale = chart.currentDevicePixelRatio || 1;
+  const px = n => Math.round(n * scale);
+  const canvas = document.createElement('canvas');
+  canvas.width = source.width + px(24) * 2;
+  canvas.height = source.height + px(106);
+  const ctx = canvas.getContext('2d');
+  if (!ctx || !source.width || !source.height) throw new Error('Empty chart canvas');
+
+  const palette = window.HevyTheme.chartColors();
+  const inset = px(24);
+  const textWidth = canvas.width - inset * 2;
+  ctx.fillStyle = palette.surface;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = palette.foreground;
+  ctx.font = `700 ${px(16)}px system-ui, sans-serif`;
+  ctx.fillText('Hevy Analytics', inset, px(26), textWidth);
+  ctx.font = `600 ${px(15)}px system-ui, sans-serif`;
+  ctx.fillText(title, inset, px(51), textWidth);
+  ctx.fillStyle = palette.chartText;
+  ctx.font = `400 ${px(12)}px system-ui, sans-serif`;
+  const dates = view.start && view.end ? `${view.start} a ${view.end}` : view.start ? `Desde ${view.start}` : view.end ? `Hasta ${view.end}` : 'Sin filtro de fechas';
+  ctx.fillText(dates, inset, px(73), textWidth);
+  ctx.drawImage(source, inset, px(85));
+  const data = canvas.toDataURL('image/png').split(',')[1];
+  if (!data) throw new Error('Could not render chart image');
+  return Uint8Array.from(atob(data), byte => byte.charCodeAt(0));
+}
+
+function downloadChartData() {
+  if (!chartExportView?.points.length || !chartInstance) return;
+  const { points, ...view } = chartExportView;
+  try {
+    const title = document.getElementById('chartTitle').textContent.trim();
+    const png = chartImageBytes(chartInstance, title, view);
+    const bundle = window.HevyChartExport.buildBundle(points, view, png);
+    const url = URL.createObjectURL(bundle.blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = bundle.filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    showToast('ZIP preparado: gráfica PNG y datos CSV.');
+  } catch (error) {
+    console.error('Error al exportar la gráfica', error);
+    showToast('No se pudo exportar la gráfica. Vuelve a intentarlo.', true);
+  }
+}
+
 function renderChart() {
+  const exportButton = document.getElementById('btnExportChartData');
+  exportButton.disabled = true;
+  chartExportView = null;
   const palette = window.HevyTheme.chartColors();
   const ctx = document.getElementById('workoutChart').getContext('2d');
 
@@ -1347,6 +1407,14 @@ function renderChart() {
       }
     }
   });
+  chartExportView = {
+    points: currentChartPoints, metric: activeMetric, metricLabel: datasetLabel, unit: metricUnit.trim(),
+    frequency: chartFrequency, filterType: currentFilterType, filterValue: currentFilterValue,
+    mode: statsMode, fractional: useFractionalSets,
+    start: document.getElementById('dateStart').value,
+    end: document.getElementById('dateEnd').value,
+  };
+  exportButton.disabled = !currentChartPoints.length;
 }
 
 function highlightSelectedPoint() {

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>HEVY Analytics</title>
-  <script src="theme.js"></script>
+  <script src="theme.js?v=theme-label-1"></script>
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
   <script>
@@ -92,9 +92,9 @@
 
     <!-- Sidebar Footer: Actions & Source Status -->
     <div class="flex flex-col gap-2.5 pt-4 border-t border-[#26262c]">
-      <button type="button" class="theme-toggle w-full" data-theme-toggle aria-pressed="false" aria-label="Modo claro">
+      <button type="button" class="theme-toggle w-full" data-theme-toggle>
         <i class="fa-solid fa-sun" aria-hidden="true"></i>
-        <span>Modo claro</span>
+        <span data-theme-label>Modo claro</span>
       </button>
       <label class="csv-picker w-full flex items-center justify-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg bg-brand-600 hover:bg-[#1d4ed8] text-white transition-colors cursor-pointer">
         <i class="fa-solid fa-arrow-up-from-bracket text-[11px]"></i>
@@ -115,8 +115,9 @@
       <i class="fa-solid fa-chart-simple text-brand-400 text-sm"></i><span class="text-sm font-semibold">Hevy Analytics</span>
     </div>
     <div class="flex items-center gap-2">
-      <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Modo claro">
+      <button type="button" class="theme-toggle" data-theme-toggle>
         <i class="fa-solid fa-sun" aria-hidden="true"></i>
+        <span data-theme-label>Modo claro</span>
       </button>
       <label class="dashboard-only csv-picker px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 text-white cursor-pointer">
         Importar CSV
@@ -404,7 +405,7 @@
 
     <!-- MAIN CHART CARD -->
     <div id="chartSection" data-panel-reveal class="bg-[#121215] border border-[#26262c] rounded-xl p-5 flex flex-col gap-3 relative scroll-mt-6">
-      <div class="flex items-center justify-between gap-2">
+      <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div>
           <h2 data-import-reveal="6" id="chartTitle" class="text-base font-semibold text-white flex items-center gap-2">
             Volumen Total por Sesión
@@ -413,7 +414,11 @@
             Haz clic en cualquier punto para ver el desglose completo de esa sesión.
           </p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="btnExportChartData" title="Descargar un ZIP con la imagen PNG y los datos CSV" disabled
+            class="inline-flex items-center gap-2 rounded-lg border border-[#32323a] bg-[#1a1a1f] px-3 py-2 text-xs font-medium text-zinc-200 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-400 disabled:cursor-not-allowed disabled:opacity-50">
+            <i class="fa-solid fa-file-zipper" aria-hidden="true"></i> Exportar gráfica y datos
+          </button>
           <span id="selectedSessionTag" class="hidden text-xs px-2.5 py-1 rounded-lg bg-[#1a1a1f] text-zinc-200 border border-[#32323a] flex items-center gap-1.5 font-medium">
             <i class="fa-solid fa-circle-check text-[#2563eb] text-[11px]"></i> <span id="selectedSessionTagName"></span>
           </span>
@@ -730,8 +735,9 @@
     </div>
   </div>
 
-  <script src="static/exercise-catalog.js"></script>
+  <script src="static/exercise-catalog.js?v=exercise-aliases-2"></script>
   <script src="hevy-core.js"></script>
-  <script src="app.js?v=outer-columns-1"></script>
+  <script src="chart-export.js?v=chart-zip-1"></script>
+  <script src="app.js?v=chart-zip-1"></script>
 </body>
 </html>

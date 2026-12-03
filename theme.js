@@ -18,9 +18,10 @@
   function updateButtons() {
     const light = root.dataset.theme === 'light';
     document.querySelectorAll('[data-theme-toggle]').forEach(button => {
-      button.setAttribute('aria-pressed', String(light));
-      button.title = light ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro';
+      const label = light ? 'Modo oscuro' : 'Modo claro';
+      button.title = `Cambiar a ${label.toLowerCase()}`;
       button.querySelector('i').className = light ? 'fa-solid fa-moon' : 'fa-solid fa-sun';
+      button.querySelector('[data-theme-label]').textContent = label;
     });
   }
 
