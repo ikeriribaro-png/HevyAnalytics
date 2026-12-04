@@ -9,22 +9,44 @@
     const states = new WeakMap();
     const motion = host.matchMedia('(prefers-reduced-motion: reduce)');
     const limit = 1050;
+    const interval = 7000;
+    const document = host.document;
 
-    function clear(state) {
-      state.observer?.disconnect();
-      state.observer = null;
+    function clearLayer(state) {
       if (state.frame !== null) host.cancelAnimationFrame(state.frame);
       state.frame = null;
       state.layer?.remove();
       state.layer = null;
-      motion.removeEventListener?.('change', state.onMotionChange);
+    }
+
+    function pause(state) {
+      if (state.timer !== null) host.clearTimeout(state.timer);
+      state.timer = null;
+      clearLayer(state);
+    }
+
+    function canPlay(state) {
+      return state.visible && !motion.matches && !document.hidden;
+    }
+
+    function schedule(chart, state) {
+      if (!canPlay(state) || state.timer !== null) return;
+      state.timer = host.setTimeout(() => {
+        state.timer = null;
+        if (canPlay(state)) start(chart, state);
+      }, interval);
+    }
+
+    function start(chart, state) {
+      if (!chart.getActiveElements?.().length) play(chart, state);
+      schedule(chart, state);
     }
 
     function play(chart, state) {
       const area = chart.chartArea;
       const parent = chart.canvas?.parentElement;
       if (!area || area.width <= 0 || !parent || chart.width <= 0 || chart.height <= 0) {
-        clear(state);
+        clearLayer(state);
         return;
       }
 
@@ -36,7 +58,7 @@
       mask.height = layer.height = h;
       const maskCtx = mask.getContext('2d'), ctx = layer.getContext('2d');
       if (!maskCtx || !ctx) {
-        clear(state);
+        clearLayer(state);
         return;
       }
 
@@ -62,7 +84,7 @@
       }
       maskCtx.restore();
       if (!painted) {
-        clear(state);
+        clearLayer(state);
         return;
       }
 
@@ -80,9 +102,9 @@
       function draw(now) {
         if (first === null) first = now;
         const progress = (now - first) / limit;
-        if (progress >= 1 || motion.matches || host.document.hidden ||
+        if (progress >= 1 || !canPlay(state) ||
             chart.width * scale !== state.startWidth || chart.height * scale !== state.startHeight) {
-          clear(state);
+          clearLayer(state);
           return;
         }
 
@@ -110,30 +132,40 @@
     Chart.register({
       id: 'hevyPlotGleam',
       afterRender(chart) {
-        if (states.has(chart) || motion.matches || !chart.canvas || !chart.chartArea) return;
+        if (states.has(chart) || !chart.canvas || !chart.chartArea) return;
         if (!chart.data.datasets.some(d => d.data.some(Number.isFinite))) return;
 
-        const state = { observer: null, layer: null, frame: null, used: false };
-        state.onMotionChange = () => { if (motion.matches) clear(state); };
+        const state = { observer: null, layer: null, frame: null, timer: null, visible: false };
+        function refresh() {
+          if (!canPlay(state)) pause(state);
+          else if (state.timer === null && state.frame === null) start(chart, state);
+        }
+        state.refresh = refresh;
         states.set(chart, state);
-        motion.addEventListener?.('change', state.onMotionChange);
+        motion.addEventListener?.('change', refresh);
+        document.addEventListener('visibilitychange', refresh);
         state.observer = new host.IntersectionObserver(entries => {
-          if (entries.at(-1)?.isIntersecting && !state.used) {
-            state.used = true;
-            play(chart, state);
-          } else if (state.used && !entries.at(-1)?.isIntersecting) {
-            clear(state);
-          }
+          const entry = entries[entries.length - 1];
+          state.visible = Boolean(entry?.isIntersecting && entry.intersectionRatio >= .12);
+          refresh();
         }, { threshold: .12 });
         state.observer.observe(chart.canvas);
       },
       afterEvent(chart, args) {
         const state = states.get(chart);
-        if (state?.layer && args.inChartArea && !args.replay) clear(state);
+        if (!state || args.replay || !args.inChartArea || !canPlay(state)) return;
+        // Don't compete with tooltips or a pointer tracking the chart.
+        pause(state);
+        schedule(chart, state);
       },
       afterDestroy(chart) {
         const state = states.get(chart);
-        if (state) clear(state);
+        if (state) {
+          pause(state);
+          state.observer.disconnect();
+          motion.removeEventListener?.('change', state.refresh);
+          document.removeEventListener('visibilitychange', state.refresh);
+        }
         states.delete(chart);
       },
     });

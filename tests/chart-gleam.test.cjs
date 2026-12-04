@@ -5,7 +5,7 @@ const { install } = require('../chart-gleam.js');
 function fixture(reduced = false) {
   let plugin, observer, next = 0, renderCount = 0, painted = 0, removed = 0;
   const media = { matches: reduced, addEventListener(_type, fn) { this.listener = fn; }, removeEventListener() {} };
-  const frames = new Map(), layers = [];
+  const frames = new Map(), timers = new Map(), layers = [];
   const ctx = {
     scale(){}, save(){}, beginPath(){}, rect(){}, clip(){}, restore(){}, clearRect(){},
     drawImage(){}, createLinearGradient(){return { addColorStop(){} };},
@@ -13,7 +13,7 @@ function fixture(reduced = false) {
   };
   const host = {
     document: {
-      hidden: false, documentElement: { dataset: {theme: 'dark'} },
+      hidden: false, addEventListener(_type, fn) { this.listener = fn; }, removeEventListener() {}, documentElement: { dataset: {theme: 'dark'} },
       createElement: () => ({ getContext: () => ctx, setAttribute(){}, remove(){ removed++; } }),
     },
     matchMedia: () => media,
@@ -24,6 +24,8 @@ function fixture(reduced = false) {
     },
     requestAnimationFrame(fn) { frames.set(++next, fn); return next; },
     cancelAnimationFrame(key) { frames.delete(key); },
+    setTimeout(fn, delay) { timers.set(++next, {fn, delay}); return next; },
+    clearTimeout(key) { timers.delete(key); },
   };
   install({ register(p) { plugin = p; } }, host);
   const draw = drawCtx => { assert.equal(drawCtx, ctx); painted++; };
@@ -39,17 +41,28 @@ function fixture(reduced = false) {
   function frame(at) {
     for (const [k, fn] of [...frames]) { frames.delete(k); fn(at); }
   }
-  return { plugin, chart, host, get observer() { return observer; }, frame, frames, layers, media,
+  function timer() {
+    assert.equal(timers.size, 1);
+    const [key, {fn, delay}] = timers.entries().next().value;
+    assert.equal(delay, 7000);
+    timers.delete(key);
+    fn();
+  }
+  return { plugin, chart, host, timers, timer, get observer() { return observer; }, frame, frames, layers, media,
     get painted(){ return painted; }, get renderCount(){ return renderCount; }, get removed(){ return removed; } };
 }
 
-test('masks actual dataset elements once, runs only when visible and never paints into the chart canvas', () => {
+const inside = [{isIntersecting: true, intersectionRatio: .8}];
+const outside = [{isIntersecting: true, intersectionRatio: .05}];
+
+test('sweeps the actual dataset every seven seconds while visible, without touching the export canvas', () => {
   const f = fixture();
   f.plugin.afterRender(f.chart);
   assert.equal(f.observer.element, f.chart.canvas);
-  f.observer.fn([{isIntersecting: false}]);
+  f.observer.fn(outside);
   assert.equal(f.frames.size, 0);
-  f.observer.fn([{isIntersecting: true}]);
+  assert.equal(f.timers.size, 0);
+  f.observer.fn(inside);
   assert.equal(f.painted, 2);
   assert.equal(f.layers.length, 1);
   assert.equal(f.layers[0].className, 'chart-gleam');
@@ -62,29 +75,57 @@ test('masks actual dataset elements once, runs only when visible and never paint
   assert.equal(f.removed, 1);
   f.plugin.afterRender(f.chart);
   assert.equal(f.layers.length, 1);
+  f.timer();
+  assert.equal(f.layers.length, 2);
+  assert.equal(f.timers.size, 1);
 });
 
-test('skips empty/reduced-motion renders and releases observers or frames when leaving, interacting or destroying', () => {
-  const reduced = fixture(true);
-  reduced.plugin.afterRender(reduced.chart);
-  assert.equal(reduced.observer, undefined);
+test('pauses offscreen, in a hidden tab or in reduced motion, and resumes without doubled timers', () => {
+  const f = fixture(true);
+  f.plugin.afterRender(f.chart);
+  f.observer.fn(inside);
+  assert.equal(f.timers.size, 0);
+  f.media.matches = false;
+  f.media.listener();
+  f.observer.fn(inside);
+  assert.equal(f.timers.size, 1);
+  f.observer.fn(outside);
+  assert.equal(f.frames.size, 0);
+  assert.equal(f.timers.size, 0);
+  f.observer.fn(inside);
+  f.host.document.hidden = true;
+  f.host.document.listener();
+  assert.equal(f.frames.size, 0);
+  assert.equal(f.timers.size, 0);
+  f.host.document.hidden = false;
+  f.host.document.listener();
+  assert.equal(f.timers.size, 1);
+  f.media.matches = true;
+  f.media.listener();
+  assert.equal(f.timers.size, 0);
+  f.plugin.afterDestroy(f.chart);
+  assert.equal(f.observer.disconnected, true);
+});
+
+test('leaves empty charts alone and defers the sweep while the user is interacting', () => {
   const empty = fixture();
   empty.chart.data.datasets[0].data = [];
   empty.plugin.afterRender(empty.chart);
   assert.equal(empty.observer, undefined);
-  for (const stop of ['event', 'leave', 'destroy', 'motion']) {
-    const f = fixture();
-    f.plugin.afterRender(f.chart);
-    f.observer.fn([{isIntersecting: true}]);
-    if (stop === 'event') f.plugin.afterEvent(f.chart, {inChartArea:true, replay:false});
-    if (stop === 'leave') f.observer.fn([{isIntersecting: false}]);
-    if (stop === 'destroy') f.plugin.afterDestroy(f.chart);
-    if (stop === 'motion') {
-      f.media.matches = true;
-      f.media.listener();
-    }
-    assert.equal(f.frames.size, 0, stop);
-    assert.equal(f.removed, 1, stop);
-    assert.equal(f.observer.disconnected, true, stop);
-  }
+
+  const f = fixture();
+  f.plugin.afterRender(f.chart);
+  f.observer.fn(inside);
+  f.plugin.afterEvent(f.chart, {inChartArea:true, replay:false});
+  assert.equal(f.frames.size, 0);
+  assert.equal(f.removed, 1);
+  f.chart.getActiveElements = () => [{}];
+  f.timer();
+  assert.equal(f.layers.length, 1);
+  f.chart.getActiveElements = () => [];
+  f.timer();
+  assert.equal(f.layers.length, 2);
+  f.plugin.afterDestroy(f.chart);
+  assert.equal(f.frames.size, 0);
+  assert.equal(f.timers.size, 0);
 });
