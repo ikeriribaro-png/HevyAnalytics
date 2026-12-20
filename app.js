@@ -22,7 +22,7 @@ const BALANCE_CONFIG_STORAGE_KEY = 'hevy_balance_config';
 
 let filteredSessions = [];
 let previousPeriodSessions = [];
-let activeMetric = 'volume'; // 'volume' | 'sets' | 'pr_count' | 'sum_orm' | 'best_orm' | 'best_weight'
+let activeMetric = 'volume'; // 'volume' | 'sets' | 'reps' | 'pr_count' | 'sum_orm' | 'best_orm' | 'best_weight'
 let currentFilterType = 'all'; // 'all' | 'muscle' | 'routine' | 'exercise'
 let currentFilterValue = 'ALL';
 let chartType = 'line';
@@ -908,7 +908,27 @@ function getExerciseSumOrm(s, exName, isBal) {
   return roundOneDecimal(sum);
 }
 
+function getSessionRepetitions(s) {
+  const count = (set) => Number.isFinite(set.reps) && set.reps > 0 ? set.reps : 0;
+  if (currentFilterValue === 'ALL' || currentFilterType === 'all' || currentFilterType === 'routine') {
+    return s.total_reps ?? (s.sets || []).reduce((total, set) => total + count(set), 0);
+  }
+  if (currentFilterType === 'exercise') {
+    return (s.grouped_exercises?.[currentFilterValue] || []).reduce((total, set) => total + count(set), 0);
+  }
+  if (currentFilterType === 'muscle') {
+    return (s.sets || []).reduce((total, set) => {
+      if (set.muscle_group === currentFilterValue) return total + count(set);
+      if (!useFractionalSets) return total;
+      const contribution = set.secondary_muscles?.find(([muscle]) => muscle === currentFilterValue)?.[1] || 0;
+      return total + count(set) * contribution;
+    }, 0);
+  }
+  return 0;
+}
+
 function getSessionMetricValueForMetric(s, metric, isBal) {
+  if (metric === 'reps') return getSessionRepetitions(s);
   if (currentFilterType === 'all' || currentFilterValue === 'ALL' || currentFilterType === 'routine') {
     if (metric === 'volume') return isBal ? s.balanced_total_volume : s.total_volume;
     if (metric === 'sets') return s.total_sets || 0;
@@ -1046,6 +1066,8 @@ function updateChartTitles() {
     titleEl.innerHTML = `<i class="fa-solid fa-dumbbell text-brand-400 mr-1.5"></i> ${isBal ? 'Volumen Equivalente' : 'Volumen Total'} ${filterLabel} (${unit})`;
   } else if (activeMetric === 'sets') {
     titleEl.innerHTML = `<i class="fa-solid fa-layer-group text-cyan-400 mr-1.5"></i> Series Realizadas ${filterLabel}`;
+  } else if (activeMetric === 'reps') {
+    titleEl.textContent = `Repeticiones ${filterLabel}`;
   } else if (activeMetric === 'pr_count') {
     titleEl.innerHTML = `<i class="fa-solid fa-trophy text-amber-400 mr-1.5"></i> RMs / PRs Conseguidos ${filterLabel}`;
   } else if (activeMetric === 'sum_orm') {
@@ -1228,7 +1250,11 @@ function renderChart() {
     primaryBg = c.light;
     primaryBorder = c.border;
   } else {
-    if (activeMetric === 'pr_count') {
+    if (activeMetric === 'reps') {
+      primaryColor = '#14b8a6';
+      primaryBg = 'rgba(20, 184, 166, 0.2)';
+      primaryBorder = '#2dd4bf';
+    } else if (activeMetric === 'pr_count') {
       primaryColor = '#f59e0b';
       primaryBg = 'rgba(245, 158, 11, 0.2)';
       primaryBorder = '#fbbf24';
@@ -1278,6 +1304,9 @@ function renderChart() {
   } else if (activeMetric === 'sets') {
     metricUnit = ' series';
     datasetLabel = 'Series';
+  } else if (activeMetric === 'reps') {
+    metricUnit = ' reps';
+    datasetLabel = 'Repeticiones';
   } else if (activeMetric === 'pr_count') {
     metricUnit = ' RMs';
     datasetLabel = 'RMs Conseguidos';

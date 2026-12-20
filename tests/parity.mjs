@@ -29,6 +29,7 @@ const client = JSON.parse(JSON.stringify(parseCsv(csv)));
 
 const catalog = browser.window.HevyExerciseCatalog;
 const newAliases = [
+  ["Elevación de Gemelos de Pie (Mancuerna)", "Standing Calf Raise (Dumbbell)"],
   ["Curl por detrás de la espalda (Polea)", "Behind the Back Curl (Cable)"],
   ["Elevación de Gemelos a Una Pierna (Macuerna)", "Single Leg Standing Calf Raise (Dumbbell)"],
   ["Press de Banca Inclinado (Máquina Smith)", "Incline Bench Press (Smith Machine)"],
@@ -70,6 +71,7 @@ assert.equal(catalogClient.exercise_muscle_map['front  squat (barbell)'], 'Cuád
 assert.equal(catalogClient.exercise_muscle_map['Ejercicio sintético desconocido'], 'Otro');
 assert.equal(catalogClient.exercise_muscle_map['Bench Press - Close Grip (Barbell)'], 'Tríceps');
 assert.equal(catalogClient.exercise_muscle_map['Running'], 'Cardio');
+assert.equal(catalogClient.exercise_muscle_map['Standing Calf Raise (Dumbbell)'], 'Gemelos');
 
 const invalidDates = 'Inválido,"31 feb 2027, 18:00",Bench Press (Barbell),0,40,8\n'
   + 'Sin fecha,,Bench Press (Barbell),0,40,8\n';
@@ -150,6 +152,34 @@ for (const [frequency, volume, bestOrm] of [
     assert.deepEqual(chartPoints(script, data.sessions, frequency, 'volume'), volume);
     assert.deepEqual(chartPoints(script, data.sessions, frequency, 'best_orm'), bestOrm);
   }
+}
+
+for (const [script, data] of [['app.js', client], ['static/app.js', server]]) {
+  const totals = (frequency) => chartPoints(script, data.sessions, frequency, 'reps').map(point => point[1]);
+  assert.deepEqual(totals('session'), [13, 10, 6]);
+  assert.deepEqual(totals('week'), [23, 6]);
+  assert.deepEqual(totals('month'), [13, 16]);
+  assert.deepEqual(totals('year'), [13, 16]);
+  const context = dashboardContext(script, data.sessions);
+  const evaluate = source => vm.runInContext(source, context);
+  evaluate(`currentFilterType = 'exercise'; currentFilterValue = 'Bench Press (Barbell)';`);
+  assert.equal(evaluate("getSessionMetricValueForMetric(sessions[0], 'reps', false)"), 8);
+  assert.equal(evaluate("getSessionMetricValueForMetric(sessions[0], 'reps', true)"), 8);
+  evaluate(`currentFilterType = 'routine'; currentFilterValue = 'Full Body';`);
+  assert.equal(evaluate("getSessionMetricValueForMetric(sessions[0], 'reps', false)"), 13);
+  evaluate(`
+    currentFilterType = 'muscle'; currentFilterValue = 'Tríceps';
+    var sample = { sets: [
+      { reps: 12, muscle_group: 'Pecho', secondary_muscles: [['Tríceps', 0.5]] },
+      { reps: 9, muscle_group: 'Tríceps' },
+      { reps: 1, muscle_group: 'Pecho', secondary_muscles: [['Tríceps', 0.5]] },
+      { reps: 0, muscle_group: 'Pecho', secondary_muscles: [['Tríceps', 0.5]] },
+    ] };
+    useFractionalSets = false;
+  `);
+  assert.equal(evaluate("getSessionMetricValueForMetric(sample, 'reps', false)"), 9);
+  evaluate("useFractionalSets = true");
+  assert.equal(evaluate("getSessionMetricValueForMetric(sample, 'reps', true)"), 15.5);
 }
 
 for (const [script, data] of [['app.js', client], ['static/app.js', server]]) {

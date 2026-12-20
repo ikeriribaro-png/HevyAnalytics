@@ -195,6 +195,7 @@ window.HevyExerciseCatalog = {
     "Curl de piernas sentado (máquina)": "Seated Leg Curl (Machine)",
     "Curl de Pierna Sentado": "Seated Leg Curl (Machine)",
     "Elevación de gemelos de pie": "Standing Calf Raise",
+    "Elevación de Gemelos de Pie (Mancuerna)": "Standing Calf Raise (Dumbbell)",
     "Elevación de pantorrillas de pie": "Standing Calf Raise",
     "Elevación de gemelos sentado": "Seated Calf Raise",
     "Elevación de pantorrillas sentado": "Seated Calf Raise",

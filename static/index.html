@@ -119,9 +119,6 @@
       <button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false" aria-label="Modo claro">
         <i class="fa-solid fa-sun" aria-hidden="true"></i>
       </button>
-      <button type="button" onclick="document.getElementById('btnSyncDrive')?.click()" class="px-2.5 py-1.5 text-xs font-medium rounded-lg bg-[#1a1a1f] text-zinc-200 border border-[#32323a]">
-        <i class="fa-solid fa-arrows-rotate text-[#2563eb]"></i>
-      </button>
       <label class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-brand-600 text-white cursor-pointer">
         CSV
         <input type="file" id="fileInputMobile" accept=".csv" class="hidden">
@@ -220,6 +217,10 @@
             <button data-metric="sets" class="metric-tab py-1.5 px-3 rounded-md text-xs font-medium text-zinc-400 hover:text-white transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-layer-group text-[11px]"></i>
               <span>Series</span>
+            </button>
+            <button type="button" data-metric="reps" class="metric-tab py-1.5 px-3 rounded-md text-xs font-medium text-zinc-400 hover:text-white transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap" title="Suma de las repeticiones del filtro seleccionado">
+              <i class="fa-solid fa-repeat text-[11px]" aria-hidden="true"></i>
+              <span>Repeticiones</span>
             </button>
             <button data-metric="pr_count" class="metric-tab py-1.5 px-3 rounded-md text-xs font-medium text-zinc-400 hover:text-white transition-colors flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-trophy text-[11px]"></i>
@@ -681,6 +682,6 @@
     </div>
   </div>
 
-  <script src="/app.js"></script>
+  <script src="/app.js?v=repeticiones-1"></script>
 </body>
 </html>
